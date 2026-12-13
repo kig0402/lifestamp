@@ -182,18 +182,34 @@ export default function SettingsModal({
             </p>
 
             {user ? (
-              <div className="p-3 rounded-xl bg-[#E8EEF7] border border-[#BCCBE2] space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-extrabold text-[#2B4C7E]">
+              <div
+                className={`p-3 rounded-xl border space-y-2.5 ${
+                  theme === 'dark'
+                    ? 'bg-[#1C2B42] border-[#2E4568]'
+                    : 'bg-[#E8EEF7] border-[#BCCBE2]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p
+                      className={`text-xs font-extrabold truncate ${
+                        theme === 'dark' ? 'text-[#7BAEF0]' : 'text-[#2B4C7E]'
+                      }`}
+                    >
                       {user.email}
                     </p>
-                    <p className="text-[11px] text-[#4A628A]">{syncStatus}</p>
+                    <p
+                      className={`text-[11px] ${
+                        theme === 'dark' ? 'text-[#B8CCE8]' : 'text-[#4A628A]'
+                      }`}
+                    >
+                      {syncStatus}
+                    </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => logoutFirebase()}
-                    className="px-2.5 py-1.5 rounded-lg bg-white text-xs font-bold text-[#57504B] flex items-center gap-1"
+                    className="px-2.5 py-1.5 rounded-lg bg-white text-xs font-bold text-[#57504B] flex items-center gap-1 whitespace-nowrap shrink-0"
                   >
                     <LogOut size={13} /> 로그아웃
                   </button>

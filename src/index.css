@@ -76,6 +76,21 @@ body,
   background-color: #2A2622 !important;
 }
 
+[data-theme="dark"] .bg-\[\#F6ECE5\] {
+  background-color: #3A281E !important;
+  color: #E8A87C !important;
+}
+
+[data-theme="dark"] .bg-\[\#E7EFEA\] {
+  background-color: #1D3228 !important;
+  color: #7CC49E !important;
+}
+
+[data-theme="dark"] .bg-\[\#F8E8E8\] {
+  background-color: #3B1F22 !important;
+  color: #F08A8A !important;
+}
+
 [data-theme="dark"] .text-\[\#2B2623\] {
   color: #F3EFE8 !important;
 }

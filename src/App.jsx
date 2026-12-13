@@ -434,10 +434,25 @@ export default function App() {
             className="relative p-2.5 rounded-full bg-white border border-[#E5DDD1] text-[#57504B] active:scale-95"
             aria-label="클라우드 동기화"
           >
-            <Cloud size={18} className={fbUser ? 'text-[#2B4C7E]' : 'text-[#A8A29E]'} />
+            <Cloud
+              size={18}
+              className={
+                fbUser
+                  ? theme === 'dark'
+                    ? 'text-[#7BAEF0]'
+                    : 'text-[#2B4C7E]'
+                  : theme === 'dark'
+                  ? 'text-[#D2C9BE]'
+                  : 'text-[#78716C]'
+              }
+            />
             <span
               className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${
-                fbUser ? 'bg-[#3B5249]' : 'bg-[#D6CEC2]'
+                fbUser
+                  ? theme === 'dark'
+                    ? 'bg-[#7CC49E]'
+                    : 'bg-[#3B5249]'
+                  : 'bg-[#D6CEC2]'
               }`}
             />
           </button>
@@ -509,7 +524,11 @@ export default function App() {
                 }}
                 className={`flex flex-col items-center justify-center py-2 rounded-2xl transition-colors active:scale-95 ${
                   active
-                    ? 'text-[#7C4A2D] bg-[#F6ECE5]/80'
+                    ? theme === 'dark'
+                      ? 'text-[#E8A87C] bg-[#3A281E]'
+                      : 'text-[#7C4A2D] bg-[#F6ECE5]/80'
+                    : theme === 'dark'
+                    ? 'text-[#A89F95]'
                     : 'text-[#78716C]'
                 }`}
               >
