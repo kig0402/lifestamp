@@ -15,6 +15,8 @@ export default function StampBottomSheet({
   kakaoPlace,
   existingPlace,
   fixedDate,
+  availableTags = PRESET_TAGS,
+  onRegisterTag,
   onClose,
   onConfirm,
 }) {
@@ -68,6 +70,9 @@ export default function StampBottomSheet({
     if (!clean) return;
     if (!tags.includes(clean)) {
       setTags((prev) => [...prev, clean]);
+    }
+    if (onRegisterTag) {
+      onRegisterTag(clean);
     }
     setCustomTag('');
   };
@@ -223,7 +228,7 @@ export default function StampBottomSheet({
                     실용 태그
                   </label>
                   <div className="flex flex-wrap gap-1.5">
-                    {PRESET_TAGS.map((tag) => {
+                    {availableTags.map((tag) => {
                       const active = tags.includes(tag);
                       return (
                         <button
@@ -241,7 +246,7 @@ export default function StampBottomSheet({
                       );
                     })}
                     {tags
-                      .filter((t) => !PRESET_TAGS.includes(t))
+                      .filter((t) => !availableTags.includes(t))
                       .map((tag) => (
                         <button
                           key={tag}

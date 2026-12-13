@@ -1,9 +1,34 @@
 import { MOCK_PLACES } from '../data/mockPlaces';
+import { PRESET_TAGS } from '../utils/placeUtils';
 
 const LS_PLACES_KEY = 'lifestamp_places_v1';
 const LS_INIT_KEY = 'lifestamp_initialized_v1';
 const LS_KAKAO_KEY = 'lifestamp_kakao_key_v1';
 const LS_FONT_SCALE_KEY = 'lifestamp_font_scale_v1';
+const LS_TAGS_KEY = 'lifestamp_tags_v1';
+
+export function loadSavedTags() {
+  try {
+    const raw = localStorage.getItem(LS_TAGS_KEY);
+    if (!raw) {
+      localStorage.setItem(LS_TAGS_KEY, JSON.stringify(PRESET_TAGS));
+      return [...PRESET_TAGS];
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [...PRESET_TAGS];
+  } catch {
+    return [...PRESET_TAGS];
+  }
+}
+
+export function saveSavedTags(tags) {
+  try {
+    const clean = Array.from(new Set(tags.map((t) => String(t).trim()).filter(Boolean)));
+    localStorage.setItem(LS_TAGS_KEY, JSON.stringify(clean));
+  } catch {
+    // ignore
+  }
+}
 
 export const FONT_SCALE_OPTIONS = [
   { id: 'sm', label: '작게', px: 14.5 },

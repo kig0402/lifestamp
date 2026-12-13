@@ -111,6 +111,23 @@ export async function syncAllPlacesCloud(uid, places) {
   await batch.commit();
 }
 
+export function subscribeUserMeta(uid, onMeta) {
+  const { db } = initFirebaseServices();
+  const metaRef = doc(db, 'haru_users', uid, 'lifestamp_meta', 'state');
+  return onSnapshot(metaRef, (snap) => {
+    if (snap.exists()) {
+      onMeta(snap.data());
+    }
+  });
+}
+
+export async function saveUserTagsCloud(uid, tags) {
+  if (!uid) return;
+  const { db } = initFirebaseServices();
+  const metaRef = doc(db, 'haru_users', uid, 'lifestamp_meta', 'state');
+  await setDoc(metaRef, { tags, updatedAt: Date.now() }, { merge: true });
+}
+
 export function friendlyFirebaseError(err) {
   const code = String(err?.code || '');
   if (

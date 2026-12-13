@@ -9,6 +9,8 @@ import {
   LogOut,
   RefreshCw,
   Type,
+  Tag,
+  Plus,
 } from 'lucide-react';
 import {
   FONT_SCALE_OPTIONS,
@@ -35,7 +37,12 @@ export default function SettingsModal({
   onKakaoKeySaved,
   fontScale,
   onChangeFontScale,
+  availableTags = [],
+  onAddTag,
+  onDeleteTag,
+  onResetTags,
 }) {
+  const [newTagInput, setNewTagInput] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -295,6 +302,66 @@ export default function SettingsModal({
                 );
               })}
             </div>
+          </section>
+
+          {/* Tag Management */}
+          <section className="paper-card rounded-2xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Tag size={18} className="text-[#7C4A2D]" />
+                <h4 className="text-sm font-extrabold text-[#2B2623]">
+                  태그 관리 ({availableTags.length}개)
+                </h4>
+              </div>
+              <button
+                type="button"
+                onClick={onResetTags}
+                className="text-[11px] font-bold text-[#78716C] underline"
+              >
+                기본 태그 복원
+              </button>
+            </div>
+            <p className="text-xs text-[#78716C]">
+              스탬프를 찍을 때 새로 추가한 태그가 여기에 자동 저장됩니다. 태그를 눌러 삭제하거나 새 태그를 미리 추가할 수 있어요.
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {availableTags.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => onDeleteTag(tag)}
+                  className="px-3 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E5DDD1] text-xs font-semibold text-[#2B2623] active:scale-95 flex items-center gap-1"
+                  title="누르면 태그 삭제"
+                >
+                  <span>#{tag}</span>
+                  <span className="text-[#A63A3A] font-bold">×</span>
+                </button>
+              ))}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const clean = newTagInput.trim().replace(/^#/, '');
+                if (!clean) return;
+                onAddTag(clean);
+                setNewTagInput('');
+              }}
+              className="flex gap-2"
+            >
+              <input
+                type="text"
+                value={newTagInput}
+                onChange={(e) => setNewTagInput(e.target.value)}
+                placeholder="새 태그 추가 (예: 반려견동반)"
+                className="flex-1 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs focus:outline-none focus:border-[#7C4A2D]"
+              />
+              <button
+                type="submit"
+                className="px-3.5 py-2 rounded-xl bg-[#7C4A2D] text-white text-xs font-bold flex items-center gap-1 shrink-0"
+              >
+                <Plus size={14} /> 추가
+              </button>
+            </form>
           </section>
 
           {/* Data Backup & Reset */}

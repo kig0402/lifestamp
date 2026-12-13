@@ -13,18 +13,23 @@ import {
   getEffectiveKakaoKey,
   loadFontScale,
   loadLocalPlaces,
+  loadSavedTags,
   resetLocalToMockPlaces,
   saveAndApplyFontScale,
   saveLocalPlaces,
+  saveSavedTags,
 } from './services/storage';
 import {
   deletePlaceCloud,
+  saveUserTagsCloud,
   subscribeAuth,
+  subscribeUserMeta,
   subscribeUserPlaces,
   syncAllPlacesCloud,
   upsertPlaceCloud,
 } from './services/firebase';
 import {
+  PRESET_TAGS,
   createVisitId,
   parseRegion,
   randomStampRotation,
@@ -42,10 +47,15 @@ export default function App() {
   const [places, setPlaces] = useState(() => loadLocalPlaces());
   const [kakaoKey, setKakaoKey] = useState(() => getEffectiveKakaoKey());
   const [fontScale, setFontScale] = useState(() => loadFontScale());
+  const [availableTags, setAvailableTags] = useState(() => loadSavedTags());
 
   useEffect(() => {
     saveAndApplyFontScale(fontScale);
   }, [fontScale]);
+
+  useEffect(() => {
+    saveSavedTags(availableTags);
+  }, [availableTags]);
 
   // Firebase state
   const [fbUser, setFbUser] = useState(null);
@@ -155,7 +165,15 @@ export default function App() {
         setSyncStatus('동기화 일시 오류 (로컬 저장됨)');
       }
     );
-    return () => unsubSnap();
+    const unsubMeta = subscribeUserMeta(fbUser.uid, (meta) => {
+      if (Array.isArray(meta?.tags) && meta.tags.length > 0) {
+        setAvailableTags(meta.tags);
+      }
+    });
+    return () => {
+      unsubSnap();
+      unsubMeta();
+    };
   }, [fbUser]);
 
   // Open Stamp Bottom Sheet
@@ -252,6 +270,31 @@ export default function App() {
     if (fbUser) {
       deletePlaceCloud(fbUser.uid, placeId).catch(() => {});
     }
+  };
+
+  const handleRegisterTag = (tag) => {
+    const clean = String(tag || '').trim().replace(/^#/, '');
+    if (!clean) return;
+    setAvailableTags((prev) => {
+      if (prev.includes(clean)) return prev;
+      const next = [...prev, clean];
+      if (fbUser) saveUserTagsCloud(fbUser.uid, next).catch(() => {});
+      return next;
+    });
+  };
+
+  const handleDeleteTag = (tag) => {
+    setAvailableTags((prev) => {
+      const next = prev.filter((t) => t !== tag);
+      if (fbUser) saveUserTagsCloud(fbUser.uid, next).catch(() => {});
+      return next;
+    });
+  };
+
+  const handleResetTags = () => {
+    const next = [...PRESET_TAGS];
+    setAvailableTags(next);
+    if (fbUser) saveUserTagsCloud(fbUser.uid, next).catch(() => {});
   };
 
   const handleResetMock = () => {
@@ -417,6 +460,8 @@ export default function App() {
         kakaoPlace={sheetState.kakaoPlace}
         existingPlace={existingForSheet}
         fixedDate={sheetState.fixedDate}
+        availableTags={availableTags}
+        onRegisterTag={handleRegisterTag}
         onClose={() =>
           setSheetState({ isOpen: false, kakaoPlace: null, fixedDate: null })
         }
@@ -426,6 +471,8 @@ export default function App() {
       {/* Place Detail Modal */}
       <PlaceDetailModal
         place={detailPlace}
+        availableTags={availableTags}
+        onRegisterTag={handleRegisterTag}
         onClose={() => setDetailPlaceId(null)}
         onUpdatePlace={handleUpdatePlace}
         onDeletePlace={handleDeletePlace}
@@ -444,6 +491,10 @@ export default function App() {
         onKakaoKeySaved={(k) => setKakaoKey(k)}
         fontScale={fontScale}
         onChangeFontScale={(id) => setFontScale(id)}
+        availableTags={availableTags}
+        onAddTag={handleRegisterTag}
+        onDeleteTag={handleDeleteTag}
+        onResetTags={handleResetTags}
       />
 
       {/* Global Search Modal */}

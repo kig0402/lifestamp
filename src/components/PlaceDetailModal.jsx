@@ -21,6 +21,8 @@ import {
 
 export default function PlaceDetailModal({
   place,
+  availableTags = PRESET_TAGS,
+  onRegisterTag,
   onClose,
   onUpdatePlace,
   onDeletePlace,
@@ -92,6 +94,9 @@ export default function PlaceDetailModal({
       const next = [...tags, clean];
       setTags(next);
       persistUpdate({ tags: next });
+    }
+    if (onRegisterTag) {
+      onRegisterTag(clean);
     }
     setCustomTag('');
   };
@@ -245,7 +250,7 @@ export default function PlaceDetailModal({
                 태그
               </label>
               <div className="flex flex-wrap gap-1.5">
-                {PRESET_TAGS.map((tag) => {
+                {availableTags.map((tag) => {
                   const active = tags.includes(tag);
                   return (
                     <button
@@ -263,7 +268,7 @@ export default function PlaceDetailModal({
                   );
                 })}
                 {tags
-                  .filter((t) => !PRESET_TAGS.includes(t))
+                  .filter((t) => !availableTags.includes(t))
                   .map((tag) => (
                     <button
                       key={tag}
