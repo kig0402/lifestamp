@@ -349,77 +349,97 @@ export default function TabStampbook({ places, onOpenPlaceDetail }) {
               </span>
             </div>
 
-            <div className="space-y-2">
-              {currentPagePlaces.map((place) => {
-                const meta = CATEGORY_META[place.category] || CATEGORY_META['기타'];
-                const latestDate = getLatestVisitDate(place);
-                const latestMemo = getLatestVisitMemo(place);
-                const visitCount = place.visits?.length || 0;
+            <div
+              className="overflow-hidden touch-pan-y"
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
+              onTouchCancel={handleTouchEnd}
+            >
+              <div
+                className="flex w-full will-change-transform items-start"
+                style={{
+                  transform: `translate3d(calc(${-pageIndex * 100}% + ${dragOffsetX}px), 0, 0)`,
+                  transition: animateTrack
+                    ? 'transform 220ms cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+                    : 'none',
+                }}
+              >
+                {pages.map((pagePlaces, pIdx) => (
+                  <div key={`list-page-${pIdx}`} className="w-full shrink-0 space-y-2">
+                    {pagePlaces.map((place) => {
+                      const meta = CATEGORY_META[place.category] || CATEGORY_META['기타'];
+                      const latestDate = getLatestVisitDate(place);
+                      const latestMemo = getLatestVisitMemo(place);
+                      const visitCount = place.visits?.length || 0;
 
-                return (
-                  <button
-                    key={place.id}
-                    type="button"
-                    onClick={() => onOpenPlaceDetail(place)}
-                    className="w-full text-left paper-card rounded-2xl p-3.5 space-y-2 active:scale-[0.99] transition-transform"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span
-                            className="px-2 py-0.5 rounded-md text-[10px] font-extrabold"
-                            style={{ backgroundColor: meta.lightBg, color: meta.color }}
-                          >
-                            {place.category}
-                          </span>
-                          <span className="text-sm font-extrabold text-[#2B2623]">
-                            {place.name}
-                          </span>
-                          <span className="text-[11px] font-semibold text-[#78716C] flex items-center gap-0.5">
-                            <MapPin size={11} />
-                            {place.region1} {place.region2}
-                          </span>
-                        </div>
-                      </div>
+                      return (
+                        <button
+                          key={place.id}
+                          type="button"
+                          onClick={() => onOpenPlaceDetail(place)}
+                          className="w-full text-left paper-card rounded-2xl p-3.5 space-y-2 active:scale-[0.99] transition-transform"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span
+                                  className="px-2 py-0.5 rounded-md text-[10px] font-extrabold"
+                                  style={{ backgroundColor: meta.lightBg, color: meta.color }}
+                                >
+                                  {place.category}
+                                </span>
+                                <span className="text-sm font-extrabold text-[#2B2623]">
+                                  {place.name}
+                                </span>
+                                <span className="text-[11px] font-semibold text-[#78716C] flex items-center gap-0.5">
+                                  <MapPin size={11} />
+                                  {place.region1} {place.region2}
+                                </span>
+                              </div>
+                            </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        {place.rating > 0 && (
-                          <span className="inline-flex items-center gap-0.5 text-xs font-extrabold text-[#D97706]">
-                            <Star size={12} fill="#F59E0B" />
-                            {place.rating.toFixed(1)}
-                          </span>
-                        )}
-                        <span className="px-2 py-0.5 rounded-full bg-[#F3EFE8] text-[11px] font-extrabold text-[#2B2623]">
-                          {visitCount}회
-                        </span>
-                      </div>
-                    </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              {place.rating > 0 && (
+                                <span className="inline-flex items-center gap-0.5 text-xs font-extrabold text-[#D97706]">
+                                  <Star size={12} fill="#F59E0B" />
+                                  {place.rating.toFixed(1)}
+                                </span>
+                              )}
+                              <span className="px-2 py-0.5 rounded-full bg-[#F3EFE8] text-[11px] font-extrabold text-[#2B2623]">
+                                {visitCount}회
+                              </span>
+                            </div>
+                          </div>
 
-                    {latestMemo && (
-                      <p className="text-xs text-[#57504B] line-clamp-1">
-                        “{latestMemo}”
-                      </p>
-                    )}
+                          {latestMemo && (
+                            <p className="text-xs text-[#57504B] line-clamp-1">
+                              “{latestMemo}”
+                            </p>
+                          )}
 
-                    <div className="flex items-center justify-between gap-2 pt-0.5">
-                      <div className="flex items-center gap-1 flex-wrap">
-                        {(place.tags || []).slice(0, 3).map((tag) => (
-                          <span
-                            key={tag}
-                            className="px-2 py-0.5 rounded-full bg-[#FAF8F5] border border-[#EAE2D6] text-[10px] font-semibold text-[#78716C]"
-                          >
-                            #{tag}
-                          </span>
-                        ))}
-                      </div>
-                      <span className="text-[11px] text-[#78716C] flex items-center gap-1 shrink-0">
-                        <Calendar size={11} />
-                        {formatDotDate(latestDate)}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
+                          <div className="flex items-center justify-between gap-2 pt-0.5">
+                            <div className="flex items-center gap-1 flex-wrap">
+                              {(place.tags || []).slice(0, 3).map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="px-2 py-0.5 rounded-full bg-[#FAF8F5] border border-[#EAE2D6] text-[10px] font-semibold text-[#78716C]"
+                                >
+                                  #{tag}
+                                </span>
+                              ))}
+                            </div>
+                            <span className="text-[11px] text-[#78716C] flex items-center gap-1 shrink-0">
+                              <Calendar size={11} />
+                              {formatDotDate(latestDate)}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
         </>
