@@ -384,7 +384,7 @@ export default function TabStampbook({ places, onOpenPlaceDetail }) {
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span
-                                  className="px-2 py-0.5 rounded-md text-[10px] font-extrabold"
+                                  className="px-2 py-0.5 rounded-md text-[10px] font-extrabold whitespace-nowrap shrink-0"
                                   style={{ backgroundColor: meta.lightBg, color: meta.color }}
                                 >
                                   {place.category}

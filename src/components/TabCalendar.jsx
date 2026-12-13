@@ -464,9 +464,9 @@ export default function TabCalendar({
                             <p className="text-[11px] font-bold text-[#78716C]">
                               {formatKoreanDate(date)}
                             </p>
-                            <div className="mt-0.5 flex items-center gap-1.5">
+                            <div className="mt-0.5 flex items-center gap-1.5 min-w-0">
                               <span
-                                className="px-1.5 py-0.5 rounded text-[10px] font-extrabold"
+                                className="px-1.5 py-0.5 rounded text-[10px] font-extrabold whitespace-nowrap shrink-0"
                                 style={{ backgroundColor: meta.lightBg, color: meta.color }}
                               >
                                 {place.category}
@@ -514,10 +514,10 @@ export default function TabCalendar({
                     onClick={() => onOpenPlaceDetail(place)}
                     className="w-full text-left p-3 rounded-2xl bg-[#FAF8F5] border border-[#EAE2D6] flex items-center justify-between gap-2 active:scale-[0.99]"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 min-w-0">
                         <span
-                          className="px-2 py-0.5 rounded-md text-[10px] font-extrabold"
+                          className="px-2 py-0.5 rounded-md text-[10px] font-extrabold whitespace-nowrap shrink-0"
                           style={{
                             backgroundColor: meta.lightBg,
                             color: meta.color,
@@ -535,7 +535,7 @@ export default function TabCalendar({
                         </p>
                       )}
                     </div>
-                    <span className="text-[11px] font-bold text-[#78716C] shrink-0">
+                    <span className="text-[11px] font-bold text-[#78716C] whitespace-nowrap shrink-0">
                       {place.region1} {place.region2}
                     </span>
                   </button>
@@ -644,7 +644,7 @@ export default function TabCalendar({
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span
-                            className="px-1.5 py-0.5 rounded text-[10px] font-extrabold shrink-0"
+                            className="px-1.5 py-0.5 rounded text-[10px] font-extrabold whitespace-nowrap shrink-0"
                             style={{ backgroundColor: meta.lightBg, color: meta.color }}
                           >
                             {place.category}

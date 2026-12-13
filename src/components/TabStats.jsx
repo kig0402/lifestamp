@@ -265,11 +265,11 @@ export default function TabStats({ places, onOpenPlaceDetail }) {
                             onClick={() => onOpenPlaceDetail(p)}
                             className="w-full text-left px-3 py-2 rounded-xl bg-white border border-[#EAE2D6] flex items-center justify-between gap-2"
                           >
-                            <div className="min-w-0">
-                              <span className="text-xs font-extrabold text-[#2B2623]">
+                            <div className="min-w-0 flex-1 flex items-center gap-1.5">
+                              <span className="text-xs font-extrabold text-[#2B2623] truncate">
                                 {p.name}
                               </span>
-                              <span className="ml-1.5 text-[11px] text-[#78716C]">
+                              <span className="text-[11px] text-[#78716C] whitespace-nowrap shrink-0">
                                 {p.region1} {p.region2}
                               </span>
                             </div>
@@ -296,11 +296,11 @@ export default function TabStats({ places, onOpenPlaceDetail }) {
                             onClick={() => onOpenPlaceDetail(p)}
                             className="w-full text-left px-3 py-2 rounded-xl bg-white border border-[#EAE2D6] flex items-center justify-between gap-2"
                           >
-                            <div className="min-w-0">
-                              <span className="text-xs font-extrabold text-[#2B2623]">
+                            <div className="min-w-0 flex-1 flex items-center gap-1.5">
+                              <span className="text-xs font-extrabold text-[#2B2623] truncate">
                                 {p.name}
                               </span>
-                              <span className="ml-1.5 text-[11px] text-[#78716C]">
+                              <span className="text-[11px] text-[#78716C] whitespace-nowrap shrink-0">
                                 {p.region1} {p.region2}
                               </span>
                             </div>
