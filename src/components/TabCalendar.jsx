@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -44,6 +44,7 @@ function buildCalendarCells(year, month) {
 export default function TabCalendar({
   places,
   kakaoKey,
+  todaySignal = 0,
   onOpenPlaceDetail,
   onSelectPlaceForDate,
 }) {
@@ -94,6 +95,20 @@ export default function TabCalendar({
     viewMonth,
     nextYM,
   ]);
+
+  const jumpToToday = () => {
+    const nowIso = todayISO();
+    setViewYear(Number(nowIso.slice(0, 4)));
+    setViewMonth(Number(nowIso.slice(5, 7)));
+    setSelectedDate(nowIso);
+    setInlineResults([]);
+  };
+
+  useEffect(() => {
+    if (todaySignal > 0) {
+      jumpToToday();
+    }
+  }, [todaySignal]);
 
   const moveMonth = (delta) => {
     const next = shiftYearMonth(viewYear, viewMonth, delta);
@@ -279,7 +294,13 @@ export default function TabCalendar({
         <div className="flex p-1 rounded-xl bg-[#EFE9E0] border border-[#E2D9CC] shrink-0">
           <button
             type="button"
-            onClick={() => setViewMode('calendar')}
+            onClick={() => {
+              if (viewMode === 'calendar') {
+                jumpToToday();
+              } else {
+                setViewMode('calendar');
+              }
+            }}
             className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 whitespace-nowrap ${
               viewMode === 'calendar'
                 ? 'bg-white text-[#2B2623] shadow-sm'

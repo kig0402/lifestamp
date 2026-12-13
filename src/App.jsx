@@ -62,6 +62,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [stampThumpEvent, setStampThumpEvent] = useState(null);
+  const [calendarTodaySignal, setCalendarTodaySignal] = useState(0);
 
   // Map id -> place for O(1) lookup
   const placesMap = useMemo(() => {
@@ -358,6 +359,7 @@ export default function App() {
           <TabCalendar
             places={places}
             kakaoKey={kakaoKey}
+            todaySignal={calendarTodaySignal}
             onOpenPlaceDetail={(p) => setDetailPlaceId(p.id)}
             onSelectPlaceForDate={(item, date) =>
               handleSelectKakaoPlace(item, date)
@@ -382,7 +384,13 @@ export default function App() {
               <button
                 key={id}
                 type="button"
-                onClick={() => setActiveTab(id)}
+                onClick={() => {
+                  if (id === 'calendar' && activeTab === 'calendar') {
+                    setCalendarTodaySignal((n) => n + 1);
+                  } else {
+                    setActiveTab(id);
+                  }
+                }}
                 className={`flex flex-col items-center justify-center py-2 rounded-2xl transition-colors active:scale-95 ${
                   active
                     ? 'text-[#7C4A2D] bg-[#F6ECE5]/80'

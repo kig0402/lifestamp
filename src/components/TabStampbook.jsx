@@ -1,5 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Star, MapPin, Calendar, ListFilter, ChevronDown, ChevronUp } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Star,
+  MapPin,
+  Calendar,
+  ListFilter,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import StampSvg from './StampSvg';
 import {
   CATEGORIES,
@@ -10,17 +17,25 @@ import {
   sortPlaces,
 } from '../utils/placeUtils';
 
+const PAGE_SIZE = 6;
+
 export default function TabStampbook({ places, onOpenPlaceDetail }) {
   const [catFilter, setCatFilter] = useState('전체');
   const [regionFilter, setRegionFilter] = useState('전체');
   const [sortBy, setSortBy] = useState('latest'); // 'latest' | 'rating' | 'visits'
-  const [showAllStamps, setShowAllStamps] = useState(false);
-  const [listLimit, setListLimit] = useState(10);
+  const [pageIndex, setPageIndex] = useState(0);
 
-  useEffect(() => {
-    setShowAllStamps(false);
-    setListLimit(10);
-  }, [catFilter, regionFilter, sortBy]);
+  // Seamless non-bouncy swipe state
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [animateTrack, setAnimateTrack] = useState(false);
+  const touchRef = useRef({
+    active: false,
+    locked: null,
+    startX: 0,
+    startY: 0,
+    startTime: 0,
+    lastX: 0,
+  });
 
   const regionOptions = useMemo(() => {
     const set = new Set();
@@ -39,10 +54,111 @@ export default function TabStampbook({ places, onOpenPlaceDetail }) {
     return sortPlaces(filtered, sortBy);
   }, [places, catFilter, regionFilter, sortBy]);
 
+  const pages = useMemo(() => {
+    const chunks = [];
+    for (let i = 0; i < filteredPlaces.length; i += PAGE_SIZE) {
+      chunks.push(filteredPlaces.slice(i, i + PAGE_SIZE));
+    }
+    return chunks.length > 0 ? chunks : [[]];
+  }, [filteredPlaces]);
+
+  const totalPages = pages.length;
+
+  useEffect(() => {
+    setPageIndex(0);
+    setDragOffsetX(0);
+  }, [catFilter, regionFilter, sortBy]);
+
+  useEffect(() => {
+    if (pageIndex >= totalPages) {
+      setPageIndex(Math.max(0, totalPages - 1));
+    }
+  }, [pageIndex, totalPages]);
+
   const totalVisitsCount = useMemo(
     () => filteredPlaces.reduce((sum, p) => sum + (p.visits?.length || 0), 0),
     [filteredPlaces]
   );
+
+  const currentPagePlaces = pages[pageIndex] || [];
+
+  const goToPage = (nextIdx) => {
+    const clamped = Math.max(0, Math.min(totalPages - 1, nextIdx));
+    setAnimateTrack(true);
+    setDragOffsetX(0);
+    setPageIndex(clamped);
+    setTimeout(() => setAnimateTrack(false), 240);
+  };
+
+  const handleTouchStart = (e) => {
+    if (totalPages <= 1) return;
+    const t = e.touches[0];
+    touchRef.current = {
+      active: true,
+      locked: null,
+      startX: t.clientX,
+      startY: t.clientY,
+      startTime: Date.now(),
+      lastX: t.clientX,
+    };
+    setAnimateTrack(false);
+  };
+
+  const handleTouchMove = (e) => {
+    const st = touchRef.current;
+    if (!st.active || totalPages <= 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - st.startX;
+    const dy = t.clientY - st.startY;
+    st.lastX = t.clientX;
+
+    if (!st.locked) {
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+        st.locked = 'h';
+      } else if (Math.abs(dy) > 8) {
+        st.locked = 'v';
+      }
+    }
+
+    if (st.locked === 'h') {
+      // Prevent dragging past first/last page
+      if ((pageIndex === 0 && dx > 0) || (pageIndex === totalPages - 1 && dx < 0)) {
+        setDragOffsetX(dx * 0.2);
+      } else {
+        setDragOffsetX(dx);
+      }
+    }
+  };
+
+  const handleTouchEnd = () => {
+    const st = touchRef.current;
+    if (!st.active) return;
+    st.active = false;
+
+    if (st.locked !== 'h') {
+      setDragOffsetX(0);
+      return;
+    }
+
+    const dx = st.lastX - st.startX;
+    const dt = Math.max(1, Date.now() - st.startTime);
+    const velocity = Math.abs(dx) / dt;
+
+    if (Math.abs(dx) > 50 || velocity > 0.35) {
+      if (dx < 0 && pageIndex < totalPages - 1) {
+        goToPage(pageIndex + 1);
+        return;
+      }
+      if (dx > 0 && pageIndex > 0) {
+        goToPage(pageIndex - 1);
+        return;
+      }
+    }
+
+    setAnimateTrack(true);
+    setDragOffsetX(0);
+    setTimeout(() => setAnimateTrack(false), 200);
+  };
 
   return (
     <div className="px-4 pt-2 pb-8 space-y-5">
@@ -124,73 +240,117 @@ export default function TabStampbook({ places, onOpenPlaceDetail }) {
         </div>
       ) : (
         <>
-          {/* Section 1: Stamp Grid (Passport / Notebook) */}
+          {/* Section 1: Passport Stamp Grid (6 per page, swipeable) */}
           <section className="space-y-2.5">
             <div className="flex items-center justify-between px-1">
               <h3 className="text-xs font-extrabold text-[#78716C] tracking-wide">
                 스탬프 컬렉션
               </h3>
-              <span className="text-xs font-bold text-[#7C4A2D]">
-                {filteredPlaces.length}개 장소
-              </span>
+
+              <div className="flex items-center gap-1.5">
+                {totalPages > 1 && (
+                  <button
+                    type="button"
+                    disabled={pageIndex === 0}
+                    onClick={() => goToPage(pageIndex - 1)}
+                    className="p-1 rounded-lg bg-white border border-[#E5DDD1] text-[#57504B] disabled:opacity-35"
+                    aria-label="이전 페이지"
+                  >
+                    <ChevronLeft size={13} />
+                  </button>
+                )}
+                <span className="text-xs font-extrabold text-[#7C4A2D] tabular-nums whitespace-nowrap">
+                  {pageIndex + 1} / {totalPages} 페이지
+                </span>
+                {totalPages > 1 && (
+                  <button
+                    type="button"
+                    disabled={pageIndex === totalPages - 1}
+                    onClick={() => goToPage(pageIndex + 1)}
+                    className="p-1 rounded-lg bg-white border border-[#E5DDD1] text-[#57504B] disabled:opacity-35"
+                    aria-label="다음 페이지"
+                  >
+                    <ChevronRight size={13} />
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="paper-card rounded-3xl p-4 bg-[#FFFDF9] border-[#E5DDD1]">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 place-items-center">
-                {(showAllStamps ? filteredPlaces : filteredPlaces.slice(0, 9)).map((place) => {
-                  const visitCount = place.visits?.length || 0;
-                  return (
-                    <button
-                      key={place.id}
-                      type="button"
-                      onClick={() => onOpenPlaceDetail(place)}
-                      className="relative group flex flex-col items-center p-1.5 rounded-2xl hover:bg-[#FAF8F5] active:scale-95 transition-transform"
-                    >
-                      {visitCount > 1 && (
-                        <span className="absolute top-1 right-1 z-10 px-2 py-0.5 rounded-full bg-[#2B2623] text-white text-[11px] font-extrabold shadow-sm">
-                          ×{visitCount}
-                        </span>
-                      )}
-                      <StampSvg place={place} size={132} />
-                    </button>
-                  );
-                })}
+            <div
+              className="paper-card rounded-3xl bg-[#FFFDF9] border-[#E5DDD1] overflow-hidden touch-pan-y"
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
+              onTouchCancel={handleTouchEnd}
+            >
+              <div
+                className="flex w-full will-change-transform"
+                style={{
+                  transform: `translate3d(calc(${-pageIndex * 100}% + ${dragOffsetX}px), 0, 0)`,
+                  transition: animateTrack
+                    ? 'transform 220ms cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+                    : 'none',
+                }}
+              >
+                {pages.map((pagePlaces, pIdx) => (
+                  <div key={`stamp-page-${pIdx}`} className="w-full shrink-0 p-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 place-items-center">
+                      {pagePlaces.map((place) => {
+                        const visitCount = place.visits?.length || 0;
+                        return (
+                          <button
+                            key={place.id}
+                            type="button"
+                            onClick={() => onOpenPlaceDetail(place)}
+                            className="relative group flex flex-col items-center p-1.5 rounded-2xl hover:bg-[#FAF8F5] active:scale-95 transition-transform"
+                          >
+                            {visitCount > 1 && (
+                              <span className="absolute top-1 right-1 z-10 px-2 py-0.5 rounded-full bg-[#2B2623] text-white text-[11px] font-extrabold shadow-sm">
+                                ×{visitCount}
+                              </span>
+                            )}
+                            <StampSvg place={place} size={132} />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
 
-              {filteredPlaces.length > 9 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllStamps((v) => !v)}
-                  className="mt-4 w-full py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs font-extrabold text-[#7C4A2D] flex items-center justify-center gap-1"
-                >
-                  {showAllStamps ? (
-                    <>
-                      접기 <ChevronUp size={15} />
-                    </>
-                  ) : (
-                    <>
-                      전체 {filteredPlaces.length}개 스탬프 모두 보기 (+{filteredPlaces.length - 9})
-                      <ChevronDown size={15} />
-                    </>
-                  )}
-                </button>
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-1.5 pb-3.5 pt-1">
+                  {pages.map((_, idx) => (
+                    <button
+                      key={`dot-${idx}`}
+                      type="button"
+                      onClick={() => goToPage(idx)}
+                      aria-label={`${idx + 1}페이지로 이동`}
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === pageIndex
+                          ? 'w-5 bg-[#7C4A2D]'
+                          : 'w-1.5 bg-[#DED6C9]'
+                      }`}
+                    />
+                  ))}
+                </div>
               )}
             </div>
           </section>
 
-          {/* Section 2: Registered Data Status List */}
+          {/* Section 2: Current Page Registered Data Status List */}
           <section className="space-y-2.5">
-            <div className="flex items-center justify-between px-1">
-              <h3 className="text-xs font-extrabold text-[#78716C] tracking-wide">
+            <div className="flex items-center justify-between px-1 gap-2">
+              <h3 className="text-xs font-extrabold text-[#78716C] tracking-wide whitespace-nowrap">
                 등록 자료 현황
               </h3>
-              <span className="text-xs font-bold text-[#2B2623]">
-                검색 결과 총 {filteredPlaces.length}곳 · 누적 {totalVisitsCount}회 방문
+              <span className="text-[11px] font-bold text-[#2B2623] truncate">
+                이 페이지 {currentPagePlaces.length}곳 · 전체 {filteredPlaces.length}곳 ({totalVisitsCount}회)
               </span>
             </div>
 
             <div className="space-y-2">
-              {filteredPlaces.slice(0, listLimit).map((place) => {
+              {currentPagePlaces.map((place) => {
                 const meta = CATEGORY_META[place.category] || CATEGORY_META['기타'];
                 const latestDate = getLatestVisitDate(place);
                 const latestMemo = getLatestVisitMemo(place);
@@ -260,17 +420,6 @@ export default function TabStampbook({ places, onOpenPlaceDetail }) {
                   </button>
                 );
               })}
-
-              {filteredPlaces.length > listLimit && (
-                <button
-                  type="button"
-                  onClick={() => setListLimit((n) => n + 10)}
-                  className="w-full py-3 rounded-2xl bg-white border border-[#E5DDD1] text-xs font-extrabold text-[#2B2623] flex items-center justify-center gap-1 active:scale-[0.99]"
-                >
-                  목록 더보기 (남은 {filteredPlaces.length - listLimit}곳)
-                  <ChevronDown size={15} />
-                </button>
-              )}
             </div>
           </section>
         </>
