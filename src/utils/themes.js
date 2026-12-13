@@ -1,5 +1,21 @@
 export const THEMES = [
   {
+    id: 'white',
+    name: '화이트',
+    emoji: '🤍',
+    description: '깔끔한 순백색 배경과 선명한 컬러 도장',
+    stampPalette: {
+      카페: { color: '#8B4513', bg: '#FFF4EB' },
+      사찰: { color: '#2D6A4F', bg: '#EBF7F1' },
+      음식점: { color: '#C92A2A', bg: '#FFF0F0' },
+      관광지: { color: '#1864AB', bg: '#EDF5FF' },
+      문화: { color: '#6741D9', bg: '#F4F0FF' },
+      기타: { color: '#495057', bg: '#F1F3F5' },
+    },
+    stampBgOpacity: 0.45,
+    stampStrokeOpacity: 0.94,
+  },
+  {
     id: 'paper',
     name: '종이 수첩',
     emoji: '☀️',

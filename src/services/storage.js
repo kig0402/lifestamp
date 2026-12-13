@@ -54,7 +54,10 @@ export function saveAndApplyTheme(themeId) {
     document.documentElement.setAttribute('data-theme', clean);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', clean === 'dark' ? '#141312' : '#FAF8F5');
+      metaTheme.setAttribute(
+        'content',
+        clean === 'dark' ? '#141312' : clean === 'white' ? '#FFFFFF' : '#FAF8F5'
+      );
     }
   }
   return clean;

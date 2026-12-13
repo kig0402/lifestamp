@@ -407,7 +407,7 @@ export default function App() {
   return (
     <div className="paper-surface h-dvh overflow-hidden flex flex-col max-w-lg mx-auto relative">
       {/* Top Header */}
-      <header className="shrink-0 z-30 bg-[#FAF8F5]/92 backdrop-blur-md border-b border-[#EAE2D6] px-4 py-3 pt-safe flex items-center justify-between">
+      <header className="shrink-0 z-30 bg-[#FAF8F5]/92 backdrop-blur-md border-b border-[#EAE2D6] px-4 py-2 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <img
             src="icon.svg"
