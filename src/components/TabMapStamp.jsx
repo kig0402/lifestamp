@@ -18,8 +18,24 @@ import { CATEGORY_META, mapKakaoCategory } from '../utils/placeUtils';
 
 const NEARBY_FILTERS = ['전체', '카페', '사찰', '음식점', '관광지', '문화'];
 
-// 기본 중심 좌표 (부산 해운대/기장 방면)
+// 기본 중심 좌표 (부산 해운대/기장 방면) 또는 마지막 저장 좌표
 const DEFAULT_CENTER = { lat: 35.1631, lng: 129.1635 };
+const LS_LAST_CENTER_KEY = 'lifestamp_last_center_v1';
+
+function loadLastCenter() {
+  try {
+    const raw = localStorage.getItem(LS_LAST_CENTER_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed?.lat === 'number' && typeof parsed?.lng === 'number') {
+        return parsed;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_CENTER;
+}
 
 export default function TabMapStamp({
   kakaoKey,
@@ -35,7 +51,7 @@ export default function TabMapStamp({
   const [sdkState, setSdkState] = useState('idle'); // 'idle' | 'loading' | 'ready' | 'nokey' | 'error'
   const [keyInput, setKeyInput] = useState('');
   const [gpsStatus, setGpsStatus] = useState('');
-  const [center, setCenter] = useState(DEFAULT_CENTER);
+  const [center, setCenter] = useState(() => loadLastCenter());
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
 
@@ -184,7 +200,7 @@ export default function TabMapStamp({
     };
   }, [kakaoKey]);
 
-  // Auto GPS & nearby fetch on ready
+  // 수동 [내 위치] 버튼 클릭 시에만 GPS 1회 조회 (배터리 절약)
   const locateMe = useCallback(() => {
     if (!navigator.geolocation) {
       setGpsStatus('GPS를 지원하지 않는 환경입니다.');
@@ -196,6 +212,11 @@ export default function TabMapStamp({
       (pos) => {
         const next = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setCenter(next);
+        try {
+          localStorage.setItem(LS_LAST_CENTER_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
         setGpsStatus('');
         if (mapRef.current && kakaoRef.current) {
           mapRef.current.panTo(new kakaoRef.current.maps.LatLng(next.lat, next.lng));
@@ -203,7 +224,7 @@ export default function TabMapStamp({
         fetchNearby(next.lat, next.lng, nearbyFilter);
       },
       () => {
-        setGpsStatus('위치 권한이 없어 기본 지역(부산)을 표시합니다.');
+        setGpsStatus('위치 권한이 없어 현재 지도 중심 주변을 표시합니다.');
         fetchNearby(center.lat, center.lng, nearbyFilter);
       },
       { enableHighAccuracy: true, timeout: 7000 }
@@ -212,15 +233,9 @@ export default function TabMapStamp({
 
   useEffect(() => {
     if (sdkState === 'ready' && mode === 'nearby') {
-      locateMe();
-    }
-  }, [sdkState]);
-
-  useEffect(() => {
-    if (sdkState === 'ready' && mode === 'nearby') {
       fetchNearby(center.lat, center.lng, nearbyFilter);
     }
-  }, [nearbyFilter, mode]);
+  }, [sdkState, nearbyFilter, mode]);
 
   const runKeywordSearch = useCallback(
     async (sortType = searchSort) => {
