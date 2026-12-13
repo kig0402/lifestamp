@@ -64,6 +64,24 @@ export default function SettingsModal({
   const [kakaoInput, setKakaoInput] = useState(() => getEffectiveKakaoKey());
   const [kakaoSavedMsg, setKakaoSavedMsg] = useState('');
 
+  const handleHardRefresh = async () => {
+    try {
+      if ('caches' in window) {
+        const keys = await window.caches.keys();
+        await Promise.all(keys.map((k) => window.caches.delete(k)));
+      }
+    } catch {
+      // ignore
+    }
+    if (window.LifeStampAndroid?.reloadLatest) {
+      window.LifeStampAndroid.reloadLatest();
+      return;
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set('_r', String(Date.now()));
+    window.location.replace(url.toString());
+  };
+
   if (!isOpen) return null;
 
   const handleAuth = async (mode) => {
@@ -169,6 +187,29 @@ export default function SettingsModal({
         </div>
 
         <div className="p-5 space-y-5">
+          {mode === 'all' && (
+            <button
+              type="button"
+              onClick={handleHardRefresh}
+              className="w-full py-3 px-4 rounded-2xl paper-card flex items-center justify-between active:scale-[0.99] transition-transform"
+            >
+              <div className="flex items-center gap-2.5 text-left">
+                <RefreshCw size={18} className="text-[#2B4C7E] shrink-0" />
+                <div>
+                  <p className="text-sm font-extrabold text-[#2B2623]">
+                    앱 새로고침
+                  </p>
+                  <p className="text-[11px] text-[#78716C]">
+                    앱을 끄지 않고 최신 업데이트 화면을 바로 불러옵니다
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-xl bg-[#F3EFE8] text-xs font-bold text-[#2B2623] whitespace-nowrap shrink-0">
+                실행
+              </span>
+            </button>
+          )}
+
           {/* Firebase Cloud Sync */}
           <section className="paper-card rounded-2xl p-4 space-y-3">
             <div className="flex items-center gap-2">

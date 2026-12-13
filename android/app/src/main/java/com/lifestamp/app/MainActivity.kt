@@ -200,6 +200,14 @@ class MainActivity : AppCompatActivity() {
 
     inner class DownloadBridge {
         @JavascriptInterface
+        fun reloadLatest() {
+            runOnUiThread {
+                webView.clearCache(true)
+                webView.loadUrl(appUrl)
+            }
+        }
+
+        @JavascriptInterface
         fun syncReminders(jsonStr: String) {
             runOnUiThread {
                 ReminderScheduler.ensureChannel(this@MainActivity)
