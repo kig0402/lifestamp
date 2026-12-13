@@ -218,9 +218,6 @@ export default function SettingsModal({
                 Firebase 클라우드 동기화
               </h4>
             </div>
-            <p className="text-xs text-[#78716C] leading-relaxed">
-              하루투두 · 하루사유와 동일한 계정으로 로그인하면 갤럭시 S25와 PC 웹에서 스탬프가 실시간 동기화됩니다.
-            </p>
 
             {user ? (
               <div
