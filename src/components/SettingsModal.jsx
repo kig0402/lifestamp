@@ -27,6 +27,7 @@ import {
 
 export default function SettingsModal({
   isOpen,
+  mode = 'all', // 'all' | 'cloud'
   onClose,
   user,
   syncStatus,
@@ -144,7 +145,9 @@ export default function SettingsModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-[#FAF8F5]/95 backdrop-blur border-b border-[#EAE2D6]">
-          <h3 className="text-base font-extrabold text-[#2B2623]">설정 및 동기화</h3>
+          <h3 className="text-base font-extrabold text-[#2B2623]">
+            {mode === 'cloud' ? 'Firebase 클라우드 동기화' : '설정 및 동기화'}
+          </h3>
           <button
             type="button"
             onClick={onClose}
@@ -233,6 +236,8 @@ export default function SettingsModal({
             )}
           </section>
 
+          {mode === 'all' && (
+          <>
           {/* Kakao Map Key */}
           <section className="paper-card rounded-2xl p-4 space-y-2.5">
             <div className="flex items-center gap-2">
@@ -258,12 +263,12 @@ export default function SettingsModal({
                     value={kakaoInput}
                     onChange={(e) => setKakaoInput(e.target.value)}
                     placeholder="JavaScript 키 붙여넣기"
-                    className="flex-1 px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs font-mono"
+                    className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs font-mono"
                   />
                   <button
                     type="button"
                     onClick={handleSaveKakaoKey}
-                    className="px-4 py-2.5 rounded-xl bg-[#7C4A2D] text-white text-xs font-bold shrink-0"
+                    className="px-4 py-2.5 rounded-xl bg-[#7C4A2D] text-white text-xs font-bold whitespace-nowrap shrink-0"
                   >
                     저장
                   </button>
@@ -353,11 +358,11 @@ export default function SettingsModal({
                 value={newTagInput}
                 onChange={(e) => setNewTagInput(e.target.value)}
                 placeholder="새 태그 추가 (예: 반려견동반)"
-                className="flex-1 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs focus:outline-none focus:border-[#7C4A2D]"
+                className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs focus:outline-none focus:border-[#7C4A2D]"
               />
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-xl bg-[#7C4A2D] text-white text-xs font-bold flex items-center gap-1 shrink-0"
+                className="px-3.5 py-2 rounded-xl bg-[#7C4A2D] text-white text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <Plus size={14} /> 추가
               </button>
@@ -398,6 +403,8 @@ export default function SettingsModal({
               <RotateCcw size={14} /> 샘플 데이터로 초기화
             </button>
           </section>
+          </>
+          )}
         </div>
       </div>
     </div>

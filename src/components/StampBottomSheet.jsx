@@ -270,12 +270,12 @@ export default function StampBottomSheet({
                         }
                       }}
                       placeholder="태그 직접 입력 (예: 애견동반)"
-                      className="flex-1 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs focus:outline-none focus:border-[#7C4A2D]"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs focus:outline-none focus:border-[#7C4A2D]"
                     />
                     <button
                       type="button"
                       onClick={handleAddCustomTag}
-                      className="px-3 py-2 rounded-xl bg-[#EFE9E0] text-[#2B2623] text-xs font-bold flex items-center gap-1"
+                      className="px-3 py-2 rounded-xl bg-[#EFE9E0] text-[#2B2623] text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0"
                     >
                       <Plus size={14} /> 추가
                     </button>

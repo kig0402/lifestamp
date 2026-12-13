@@ -69,10 +69,43 @@ export default function App() {
     fixedDate: null,
   });
   const [detailPlaceId, setDetailPlaceId] = useState(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsMode, setSettingsMode] = useState(null); // null | 'all' | 'cloud'
   const [searchOpen, setSearchOpen] = useState(false);
   const [stampThumpEvent, setStampThumpEvent] = useState(null);
   const [calendarTodaySignal, setCalendarTodaySignal] = useState(0);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+
+  // Hide bottom tab bar when virtual keyboard opens on mobile
+  useEffect(() => {
+    const isTextInput = (el) => {
+      if (!el) return false;
+      const tag = el.tagName;
+      if (tag === 'TEXTAREA') return true;
+      if (tag === 'INPUT') {
+        const type = (el.getAttribute('type') || 'text').toLowerCase();
+        return !['date', 'file', 'checkbox', 'radio', 'button', 'submit'].includes(type);
+      }
+      return false;
+    };
+
+    const onFocusIn = (e) => {
+      if (isTextInput(e.target)) setIsKeyboardOpen(true);
+    };
+    const onFocusOut = () => {
+      setTimeout(() => {
+        if (!isTextInput(document.activeElement)) {
+          setIsKeyboardOpen(false);
+        }
+      }, 60);
+    };
+
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+    };
+  }, []);
 
   // Map id -> place for O(1) lookup
   const placesMap = useMemo(() => {
@@ -100,8 +133,8 @@ export default function App() {
         setStampThumpEvent(null);
         return 'closed';
       }
-      if (settingsOpen) {
-        setSettingsOpen(false);
+      if (settingsMode) {
+        setSettingsMode(null);
         return 'closed';
       }
       if (searchOpen) {
@@ -121,7 +154,7 @@ export default function App() {
     return () => {
       delete window.__lifestampCloseModal;
     };
-  }, [stampThumpEvent, settingsOpen, searchOpen, detailPlaceId, sheetState.isOpen]);
+  }, [stampThumpEvent, settingsMode, searchOpen, detailPlaceId, sheetState.isOpen]);
 
   // Firebase Auth & Firestore Realtime Sync
   useEffect(() => {
@@ -358,7 +391,7 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => setSettingsMode('cloud')}
             className="relative p-2.5 rounded-full bg-white border border-[#E5DDD1] text-[#57504B] active:scale-95"
             aria-label="클라우드 동기화"
           >
@@ -371,7 +404,7 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => setSettingsMode('all')}
             className="p-2.5 rounded-full bg-white border border-[#E5DDD1] text-[#57504B] active:scale-95"
             aria-label="설정"
           >
@@ -418,7 +451,8 @@ export default function App() {
         )}
       </main>
 
-      {/* Bottom 4-Tab Navigation */}
+      {/* Bottom 4-Tab Navigation (hidden while keyboard is open) */}
+      {!isKeyboardOpen && (
       <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-t border-[#E5DDD1] px-2 pt-1.5 pb-safe">
         <div className="grid grid-cols-4 gap-1">
           {TABS.map(({ id, label, Icon }) => {
@@ -453,6 +487,7 @@ export default function App() {
           })}
         </div>
       </nav>
+      )}
 
       {/* Stamp Bottom Sheet */}
       <StampBottomSheet
@@ -478,10 +513,11 @@ export default function App() {
         onDeletePlace={handleDeletePlace}
       />
 
-      {/* Settings Modal */}
+      {/* Settings / Cloud Sync Modal */}
       <SettingsModal
-        isOpen={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
+        isOpen={Boolean(settingsMode)}
+        mode={settingsMode || 'all'}
+        onClose={() => setSettingsMode(null)}
         user={fbUser}
         syncStatus={syncStatus}
         onManualSync={handleManualSync}

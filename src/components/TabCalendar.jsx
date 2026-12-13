@@ -554,7 +554,7 @@ export default function TabCalendar({
               이 날짜({selectedDate})로 바로 사후 스탬프 찍기
             </label>
             <form onSubmit={handleInlineSearch} className="flex gap-2">
-              <div className="relative flex-1">
+              <div className="relative flex-1 min-w-0">
                 <Search
                   size={15}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-[#78716C]"

@@ -292,12 +292,12 @@ export default function PlaceDetailModal({
                     }
                   }}
                   placeholder="태그 추가..."
-                  className="flex-1 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs"
                 />
                 <button
                   type="button"
                   onClick={handleAddCustomTag}
-                  className="px-3 py-2 rounded-xl bg-[#EFE9E0] text-xs font-bold"
+                  className="px-3 py-2 rounded-xl bg-[#EFE9E0] text-xs font-bold whitespace-nowrap shrink-0"
                 >
                   추가
                 </button>
@@ -353,15 +353,15 @@ export default function PlaceDetailModal({
                   className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE2D6]"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-[#2B2623]">
+                    <span className="text-xs font-extrabold text-[#2B2623] min-w-0 truncate">
                       {visits.length - idx}회차 · {formatKoreanDate(v.date)}
                     </span>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                       {editingMemoId === v.id ? (
                         <button
                           type="button"
                           onClick={() => saveVisitMemo(v.id)}
-                          className="p-1.5 rounded-lg bg-[#3B5249] text-white"
+                          className="p-1.5 rounded-lg bg-[#3B5249] text-white shrink-0"
                           aria-label="메모 저장"
                         >
                           <Check size={13} />
@@ -373,7 +373,7 @@ export default function PlaceDetailModal({
                             setEditingMemoId(v.id);
                             setEditingMemoText(v.memo || '');
                           }}
-                          className="px-2 py-1 rounded-lg bg-white border border-[#E5DDD1] text-[11px] font-semibold text-[#57504B]"
+                          className="px-2.5 py-1 rounded-lg bg-white border border-[#E5DDD1] text-[11px] font-semibold text-[#57504B] whitespace-nowrap shrink-0"
                         >
                           메모 수정
                         </button>
