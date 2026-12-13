@@ -1,9 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Award, MapPin, Star, Stamp, Heart } from 'lucide-react';
 import { CATEGORIES, CATEGORY_META } from '../utils/placeUtils';
 
 export default function TabStats({ places, onOpenPlaceDetail }) {
   const currentYear = String(new Date().getFullYear());
+  const [favCategory, setFavCategory] = useState('전체');
 
   const stats = useMemo(() => {
     let totalVisits = 0;
@@ -42,15 +43,17 @@ export default function TabStats({ places, onOpenPlaceDetail }) {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3);
 
-    const mostVisited = [...places]
-      .filter((p) => (p.visits?.length || 0) > 1)
-      .sort((a, b) => (b.visits?.length || 0) - (a.visits?.length || 0))
-      .slice(0, 5);
-
-    const bestRated = [...places]
-      .filter((p) => (p.rating || 0) >= 4.5)
-      .sort((a, b) => (b.rating || 0) - (a.rating || 0))
-      .slice(0, 5);
+    const mostVisitedByCat = {};
+    const bestRatedByCat = {};
+    CATEGORIES.forEach((cat) => {
+      const catPlaces = places.filter((p) => (p.category || '기타') === cat);
+      mostVisitedByCat[cat] = catPlaces
+        .filter((p) => (p.visits?.length || 0) > 1)
+        .sort((a, b) => (b.visits?.length || 0) - (a.visits?.length || 0));
+      bestRatedByCat[cat] = catPlaces
+        .filter((p) => (p.rating || 0) >= 4.5)
+        .sort((a, b) => (b.rating || 0) - (a.rating || 0));
+    });
 
     return {
       uniquePlaces: places.length,
@@ -59,10 +62,19 @@ export default function TabStats({ places, onOpenPlaceDetail }) {
       catCounts,
       topRegion1,
       topRegion2,
-      mostVisited,
-      bestRated,
+      mostVisitedByCat,
+      bestRatedByCat,
     };
   }, [places, currentYear]);
+
+  const visibleFavCategories = useMemo(() => {
+    const targetCats = favCategory === '전체' ? CATEGORIES : [favCategory];
+    return targetCats.filter(
+      (cat) =>
+        (stats.mostVisitedByCat[cat]?.length || 0) > 0 ||
+        (stats.bestRatedByCat[cat]?.length || 0) > 0
+    );
+  }, [favCategory, stats]);
 
   return (
     <div className="px-4 pt-2 pb-8 space-y-4">
@@ -178,81 +190,134 @@ export default function TabStats({ places, onOpenPlaceDetail }) {
         </div>
       </section>
 
-      {/* Family Favorites: Revisit TOP & Best Rated */}
+      {/* Family Favorites by Category: Revisit TOP & Best Rated */}
       <section className="paper-card rounded-3xl p-4 space-y-4">
         <div className="flex items-center gap-2">
           <Heart size={16} className="text-[#A63A3A]" />
           <h3 className="text-sm font-extrabold text-[#2B2623]">
-            우리 가족 최애 장소
+            카테고리별 우리 가족 최애 장소
           </h3>
         </div>
 
-        {/* Revisit TOP */}
-        <div className="space-y-2">
-          <p className="text-xs font-extrabold text-[#78716C] flex items-center gap-1">
-            <Award size={13} className="text-[#7C4A2D]" /> 또 찾아간 단골 스팟 (재방문 TOP)
-          </p>
-          {stats.mostVisited.length === 0 ? (
-            <p className="text-xs text-[#A8A29E]">재방문한 장소가 아직 없어요.</p>
-          ) : (
-            <div className="space-y-1.5">
-              {stats.mostVisited.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => onOpenPlaceDetail(p)}
-                  className="w-full text-left px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE2D6] flex items-center justify-between"
-                >
-                  <div className="min-w-0">
-                    <span className="text-xs font-extrabold text-[#2B2623]">
-                      {p.name}
-                    </span>
-                    <span className="ml-1.5 text-[11px] text-[#78716C]">
-                      {p.region1} {p.region2}
-                    </span>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full bg-[#2B2623] text-white text-[11px] font-extrabold shrink-0">
-                    ×{p.visits.length}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
+        {/* Category Filter Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {['전체', ...CATEGORIES].map((cat) => {
+            const active = favCategory === cat;
+            const meta = CATEGORY_META[cat];
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setFavCategory(cat)}
+                className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 border transition-colors ${
+                  active
+                    ? 'text-white border-transparent'
+                    : 'bg-[#FAF8F5] text-[#57504B] border-[#E5DDD1]'
+                }`}
+                style={
+                  active
+                    ? { backgroundColor: meta ? meta.color : '#2B2623' }
+                    : undefined
+                }
+              >
+                {cat}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Rating 4.5+ Best */}
-        <div className="space-y-2 pt-2 border-t border-[#F2ECE3]">
-          <p className="text-xs font-extrabold text-[#78716C] flex items-center gap-1">
-            <Star size={13} className="text-[#D97706]" fill="#F59E0B" /> 별점 4.5+ 베스트 장소
+        {visibleFavCategories.length === 0 ? (
+          <p className="text-xs text-[#78716C] py-2">
+            해당 카테고리에 재방문(2회 이상) 또는 별점 4.5+ 장소가 아직 없어요.
           </p>
-          {stats.bestRated.length === 0 ? (
-            <p className="text-xs text-[#A8A29E]">별점 4.5 이상 장소가 아직 없어요.</p>
-          ) : (
-            <div className="space-y-1.5">
-              {stats.bestRated.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => onOpenPlaceDetail(p)}
-                  className="w-full text-left px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE2D6] flex items-center justify-between"
+        ) : (
+          <div className="space-y-4">
+            {visibleFavCategories.map((cat) => {
+              const meta = CATEGORY_META[cat] || CATEGORY_META['기타'];
+              const revisitList = stats.mostVisitedByCat[cat] || [];
+              const bestList = stats.bestRatedByCat[cat] || [];
+
+              return (
+                <div
+                  key={`fav-cat-${cat}`}
+                  className="p-3 rounded-2xl bg-[#FAF8F5] border border-[#EAE2D6] space-y-3"
                 >
-                  <div className="min-w-0">
-                    <span className="text-xs font-extrabold text-[#2B2623]">
-                      {p.name}
-                    </span>
-                    <span className="ml-1.5 text-[11px] text-[#78716C]">
-                      {p.category} · {p.region1}
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="px-2 py-0.5 rounded-md text-[11px] font-extrabold"
+                      style={{ backgroundColor: meta.lightBg, color: meta.color }}
+                    >
+                      {cat}
                     </span>
                   </div>
-                  <span className="inline-flex items-center gap-0.5 text-xs font-extrabold text-[#D97706] shrink-0">
-                    <Star size={12} fill="#F59E0B" />
-                    {p.rating.toFixed(1)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+
+                  {/* Revisit TOP in Category */}
+                  {revisitList.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-extrabold text-[#78716C] flex items-center gap-1">
+                        <Award size={12} className="text-[#7C4A2D]" /> 단골 스팟 (재방문)
+                      </p>
+                      <div className="space-y-1.5">
+                        {revisitList.map((p) => (
+                          <button
+                            key={`revisit-${p.id}`}
+                            type="button"
+                            onClick={() => onOpenPlaceDetail(p)}
+                            className="w-full text-left px-3 py-2 rounded-xl bg-white border border-[#EAE2D6] flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <span className="text-xs font-extrabold text-[#2B2623]">
+                                {p.name}
+                              </span>
+                              <span className="ml-1.5 text-[11px] text-[#78716C]">
+                                {p.region1} {p.region2}
+                              </span>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full bg-[#2B2623] text-white text-[11px] font-extrabold shrink-0">
+                              ×{p.visits.length}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Rating 4.5+ Best in Category */}
+                  {bestList.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-extrabold text-[#78716C] flex items-center gap-1">
+                        <Star size={12} className="text-[#D97706]" fill="#F59E0B" /> 별점 4.5+ 베스트
+                      </p>
+                      <div className="space-y-1.5">
+                        {bestList.map((p) => (
+                          <button
+                            key={`best-${p.id}`}
+                            type="button"
+                            onClick={() => onOpenPlaceDetail(p)}
+                            className="w-full text-left px-3 py-2 rounded-xl bg-white border border-[#EAE2D6] flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <span className="text-xs font-extrabold text-[#2B2623]">
+                                {p.name}
+                              </span>
+                              <span className="ml-1.5 text-[11px] text-[#78716C]">
+                                {p.region1} {p.region2}
+                              </span>
+                            </div>
+                            <span className="inline-flex items-center gap-0.5 text-xs font-extrabold text-[#D97706] shrink-0">
+                              <Star size={12} fill="#F59E0B" />
+                              {p.rating.toFixed(1)}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
     </div>
   );
