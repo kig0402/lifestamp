@@ -4,11 +4,25 @@ import { CATEGORIES, CATEGORY_META } from '../utils/placeUtils';
 
 export default function TabStats({ places, onOpenPlaceDetail }) {
   const currentYear = String(new Date().getFullYear());
+  const [selectedYear, setSelectedYear] = useState(currentYear);
   const [favCategory, setFavCategory] = useState('전체');
+
+  const availableYears = useMemo(() => {
+    const yearSet = new Set([currentYear]);
+    places.forEach((p) => {
+      (p.visits || []).forEach((v) => {
+        if (v.date && v.date.length >= 4) {
+          yearSet.add(v.date.slice(0, 4));
+        }
+      });
+    });
+    return Array.from(yearSet).sort((a, b) => b.localeCompare(a));
+  }, [places, currentYear]);
 
   const stats = useMemo(() => {
     let totalVisits = 0;
-    let thisYearVisits = 0;
+    let yearVisits = 0;
+    let yearUniquePlaces = 0;
     const catCounts = {};
     CATEGORIES.forEach((c) => (catCounts[c] = 0));
 
@@ -28,11 +42,16 @@ export default function TabStats({ places, onOpenPlaceDetail }) {
         region2Counts[key] = (region2Counts[key] || 0) + vCount;
       }
 
+      let visitedInSelectedYear = false;
       (p.visits || []).forEach((v) => {
-        if (v.date?.startsWith(currentYear)) {
-          thisYearVisits += 1;
+        if (v.date?.startsWith(selectedYear)) {
+          yearVisits += 1;
+          visitedInSelectedYear = true;
         }
       });
+      if (visitedInSelectedYear) {
+        yearUniquePlaces += 1;
+      }
     });
 
     const topRegion1 = Object.entries(region1Counts)
@@ -58,14 +77,15 @@ export default function TabStats({ places, onOpenPlaceDetail }) {
     return {
       uniquePlaces: places.length,
       totalVisits,
-      thisYearVisits,
+      yearVisits,
+      yearUniquePlaces,
       catCounts,
       topRegion1,
       topRegion2,
       mostVisitedByCat,
       bestRatedByCat,
     };
-  }, [places, currentYear]);
+  }, [places, selectedYear]);
 
   const visibleFavCategories = useMemo(() => {
     const targetCats = favCategory === '전체' ? CATEGORIES : [favCategory];
@@ -78,32 +98,62 @@ export default function TabStats({ places, onOpenPlaceDetail }) {
 
   return (
     <div className="px-4 pt-2 pb-8 space-y-4">
-      {/* Summary Cards */}
-      <div className="grid grid-cols-3 gap-2.5">
+      {/* Total Cumulative Summary Cards */}
+      <div className="grid grid-cols-2 gap-2.5">
         <div className="paper-card rounded-2xl p-3.5 text-center">
-          <p className="text-[11px] font-bold text-[#78716C]">누적 스탬프</p>
+          <p className="text-[11px] font-bold text-[#78716C]">총 누적 스탬프</p>
           <p className="mt-1 text-2xl font-extrabold text-[#7C4A2D] tabular-nums">
             {stats.totalVisits}
+            <span className="ml-0.5 text-xs font-bold text-[#78716C]">회</span>
           </p>
-          <p className="text-[10px] text-[#78716C]">총 방문</p>
+          <p className="text-[10px] text-[#78716C]">전체 기간 방문</p>
         </div>
 
         <div className="paper-card rounded-2xl p-3.5 text-center">
-          <p className="text-[11px] font-bold text-[#78716C]">다녀온 곳</p>
+          <p className="text-[11px] font-bold text-[#78716C]">총 다녀온 곳</p>
           <p className="mt-1 text-2xl font-extrabold text-[#2B4C7E] tabular-nums">
             {stats.uniquePlaces}
+            <span className="ml-0.5 text-xs font-bold text-[#78716C]">곳</span>
           </p>
-          <p className="text-[10px] text-[#78716C]">고유 장소</p>
-        </div>
-
-        <div className="paper-card rounded-2xl p-3.5 text-center">
-          <p className="text-[11px] font-bold text-[#78716C]">{currentYear}년</p>
-          <p className="mt-1 text-2xl font-extrabold text-[#3B5249] tabular-nums">
-            {stats.thisYearVisits}
-          </p>
-          <p className="text-[10px] text-[#78716C]">올해 방문</p>
+          <p className="text-[10px] text-[#78716C]">전체 고유 장소</p>
         </div>
       </div>
+
+      {/* Year-by-Year Query Card */}
+      <section className="paper-card rounded-2xl p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-extrabold text-[#2B2623]">
+            연도별 방문 조회
+          </span>
+          <select
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(e.target.value)}
+            aria-label="조회할 연도 선택"
+            className="bg-[#FAF8F5] border border-[#E5DDD1] rounded-xl px-3 py-1 text-xs font-extrabold text-[#3B5249] focus:outline-none"
+          >
+            {availableYears.map((y) => (
+              <option key={y} value={y}>
+                {y}년
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-xl bg-[#FAF8F5] border border-[#EAE2D6] py-2.5 px-3 flex items-center justify-between">
+            <span className="text-[11px] font-bold text-[#78716C]">방문 횟수</span>
+            <span className="text-base font-extrabold text-[#3B5249] tabular-nums">
+              {stats.yearVisits}회
+            </span>
+          </div>
+          <div className="rounded-xl bg-[#FAF8F5] border border-[#EAE2D6] py-2.5 px-3 flex items-center justify-between">
+            <span className="text-[11px] font-bold text-[#78716C]">다녀온 곳</span>
+            <span className="text-base font-extrabold text-[#2B4C7E] tabular-nums">
+              {stats.yearUniquePlaces}곳
+            </span>
+          </div>
+        </div>
+      </section>
 
       {/* Category Breakdown */}
       <section className="paper-card rounded-3xl p-4 space-y-3">
