@@ -34,8 +34,9 @@ export default function PlaceDetailModal({
   const [visits, setVisits] = useState([]);
   const [newVisitDate, setNewVisitDate] = useState(todayISO());
   const [newVisitMemo, setNewVisitMemo] = useState('');
-  const [editingMemoId, setEditingMemoId] = useState(null);
-  const [editingMemoText, setEditingMemoText] = useState('');
+  const [editingVisitId, setEditingVisitId] = useState(null);
+  const [editingVisitDate, setEditingVisitDate] = useState('');
+  const [editingVisitMemo, setEditingVisitMemo] = useState('');
   const [confirmDeleteVisitId, setConfirmDeleteVisitId] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -49,7 +50,7 @@ export default function PlaceDetailModal({
     );
     setNewVisitDate(todayISO());
     setNewVisitMemo('');
-    setEditingMemoId(null);
+    setEditingVisitId(null);
     setConfirmDeleteVisitId(null);
     setConfirmDelete(false);
   }, [place]);
@@ -123,12 +124,20 @@ export default function PlaceDetailModal({
     persistUpdate({ visits: nextVisits });
   };
 
-  const saveVisitMemo = (visitId) => {
-    const nextVisits = visits.map((v) =>
-      v.id === visitId ? { ...v, memo: editingMemoText.trim() } : v
-    );
+  const saveVisitEdit = (visitId) => {
+    const nextVisits = visits
+      .map((v) =>
+        v.id === visitId
+          ? {
+              ...v,
+              date: editingVisitDate || v.date,
+              memo: editingVisitMemo.trim(),
+            }
+          : v
+      )
+      .sort((a, b) => b.date.localeCompare(a.date));
     setVisits(nextVisits);
-    setEditingMemoId(null);
+    setEditingVisitId(null);
     persistUpdate({ visits: nextVisits });
   };
 
@@ -357,25 +366,36 @@ export default function PlaceDetailModal({
                       {visits.length - idx}회차 · {formatKoreanDate(v.date)}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
-                      {editingMemoId === v.id ? (
-                        <button
-                          type="button"
-                          onClick={() => saveVisitMemo(v.id)}
-                          className="p-1.5 rounded-lg bg-[#3B5249] text-white shrink-0"
-                          aria-label="메모 저장"
-                        >
-                          <Check size={13} />
-                        </button>
+                      {editingVisitId === v.id ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setEditingVisitId(null)}
+                            className="p-1.5 rounded-lg bg-[#EFE9E0] text-[#57504B] shrink-0"
+                            aria-label="수정 취소"
+                          >
+                            <X size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => saveVisitEdit(v.id)}
+                            className="p-1.5 rounded-lg bg-[#3B5249] text-white shrink-0"
+                            aria-label="방문 이력 저장"
+                          >
+                            <Check size={13} />
+                          </button>
+                        </>
                       ) : (
                         <button
                           type="button"
                           onClick={() => {
-                            setEditingMemoId(v.id);
-                            setEditingMemoText(v.memo || '');
+                            setEditingVisitId(v.id);
+                            setEditingVisitDate(v.date || todayISO());
+                            setEditingVisitMemo(v.memo || '');
                           }}
                           className="px-2.5 py-1 rounded-lg bg-white border border-[#E5DDD1] text-[11px] font-semibold text-[#57504B] whitespace-nowrap shrink-0"
                         >
-                          메모 수정
+                          수정
                         </button>
                       )}
                       {visits.length > 1 && (
@@ -412,14 +432,22 @@ export default function PlaceDetailModal({
                       )}
                     </div>
                   </div>
-                  {editingMemoId === v.id ? (
-                    <textarea
-                      rows={2}
-                      value={editingMemoText}
-                      onChange={(e) => setEditingMemoText(e.target.value)}
-                      className="mt-2 w-full px-2.5 py-2 rounded-lg bg-white border border-[#7C4A2D] text-xs"
-                      placeholder="방문 메모를 입력하세요"
-                    />
+                  {editingVisitId === v.id ? (
+                    <div className="mt-2 space-y-2">
+                      <input
+                        type="date"
+                        value={editingVisitDate}
+                        onChange={(e) => setEditingVisitDate(e.target.value)}
+                        className="w-full px-2.5 py-2 rounded-lg bg-white border border-[#7C4A2D] text-xs font-semibold"
+                      />
+                      <textarea
+                        rows={2}
+                        value={editingVisitMemo}
+                        onChange={(e) => setEditingVisitMemo(e.target.value)}
+                        className="w-full px-2.5 py-2 rounded-lg bg-white border border-[#7C4A2D] text-xs"
+                        placeholder="방문 메모를 입력하세요"
+                      />
+                    </div>
                   ) : (
                     <p className="mt-1 text-xs text-[#57504B] leading-relaxed">
                       {v.memo ? v.memo : <span className="text-[#A8A29E]">메모 없음</span>}
