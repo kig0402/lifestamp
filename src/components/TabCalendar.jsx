@@ -266,9 +266,9 @@ export default function TabCalendar({
   };
 
   return (
-    <div className="px-4 pt-2 pb-8 space-y-4">
-      {/* Top Month Nav + View Toggle (single-line, never wraps) */}
-      <div className="flex items-center justify-between gap-2">
+    <div className="px-4 pb-8 space-y-4">
+      {/* Top Month Nav + View Toggle (sticky below header, single-line) */}
+      <div className="sticky top-0 z-20 -mx-4 px-4 py-2.5 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#EAE2D6]/70 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"

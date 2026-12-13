@@ -12,6 +12,8 @@ import {
   Tag,
   Plus,
   Palette,
+  Bell,
+  Trash2,
 } from 'lucide-react';
 import { THEMES } from '../utils/themes';
 import {
@@ -46,8 +48,13 @@ export default function SettingsModal({
   onAddTag,
   onDeleteTag,
   onResetTags,
+  reminders = [],
+  onAddReminder,
+  onDeleteReminder,
 }) {
   const [newTagInput, setNewTagInput] = useState('');
+  const [remTime, setRemTime] = useState('21:00');
+  const [remLabel, setRemLabel] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -352,6 +359,80 @@ export default function SettingsModal({
                 );
               })}
             </div>
+          </section>
+
+          {/* Stamp Daily Reminders */}
+          <section className="paper-card rounded-2xl p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <Bell size={18} className="text-[#D97706]" />
+              <h4 className="text-sm font-extrabold text-[#2B2623]">
+                스탬프 알림 ({reminders.length}개)
+              </h4>
+            </div>
+            <p className="text-xs text-[#78716C]">
+              매일 정해진 시간에 &ldquo;스탬프 찍을 시간입니다&rdquo; 푸시 알림을 보내드려요. (안드로이드 앱 전용)
+            </p>
+
+            {reminders.length > 0 && (
+              <div className="space-y-1.5">
+                {reminders.map((r) => (
+                  <div
+                    key={r.id}
+                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE2D6]"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-xs font-extrabold text-[#7C4A2D] tabular-nums">
+                        {r.time}
+                      </span>
+                      <span className="ml-2 text-xs text-[#2B2623] truncate">
+                        {r.label || '스탬프 찍을 시간입니다'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteReminder(r.id)}
+                      className="p-1.5 rounded-lg text-[#A63A3A] shrink-0"
+                      aria-label="알림 삭제"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!remTime) return;
+                onAddReminder(remTime, remLabel.trim() || '스탬프 찍을 시간입니다');
+                setRemLabel('');
+              }}
+              className="space-y-2"
+            >
+              <div className="flex gap-2">
+                <input
+                  type="time"
+                  value={remTime}
+                  onChange={(e) => setRemTime(e.target.value)}
+                  className="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs font-bold shrink-0"
+                  required
+                />
+                <input
+                  type="text"
+                  value={remLabel}
+                  onChange={(e) => setRemLabel(e.target.value)}
+                  placeholder="스탬프 찍을 시간입니다"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs"
+                />
+                <button
+                  type="submit"
+                  className="px-3.5 py-2 rounded-xl bg-[#2B2623] text-white text-xs font-bold whitespace-nowrap shrink-0"
+                >
+                  추가
+                </button>
+              </div>
+            </form>
           </section>
 
           {/* Tag Management */}

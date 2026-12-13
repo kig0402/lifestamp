@@ -13,16 +13,19 @@ import {
   getEffectiveKakaoKey,
   loadFontScale,
   loadLocalPlaces,
+  loadReminders,
   loadSavedTags,
   loadTheme,
   resetLocalToMockPlaces,
   saveAndApplyFontScale,
   saveAndApplyTheme,
   saveLocalPlaces,
+  saveReminders,
   saveSavedTags,
 } from './services/storage';
 import {
   deletePlaceCloud,
+  saveUserRemindersCloud,
   saveUserTagsCloud,
   saveUserThemeCloud,
   subscribeAuth,
@@ -52,6 +55,7 @@ export default function App() {
   const [fontScale, setFontScale] = useState(() => loadFontScale());
   const [theme, setTheme] = useState(() => loadTheme());
   const [availableTags, setAvailableTags] = useState(() => loadSavedTags());
+  const [reminders, setReminders] = useState(() => loadReminders());
 
   useEffect(() => {
     saveAndApplyFontScale(fontScale);
@@ -60,6 +64,10 @@ export default function App() {
   useEffect(() => {
     saveAndApplyTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    saveReminders(reminders);
+  }, [reminders]);
 
   useEffect(() => {
     saveSavedTags(availableTags);
@@ -213,6 +221,9 @@ export default function App() {
       if (meta?.theme) {
         setTheme(meta.theme);
       }
+      if (Array.isArray(meta?.reminders)) {
+        setReminders(meta.reminders);
+      }
     });
     return () => {
       unsubSnap();
@@ -341,6 +352,23 @@ export default function App() {
     if (fbUser) saveUserTagsCloud(fbUser.uid, next).catch(() => {});
   };
 
+  const handleAddReminder = (time, label) => {
+    const newItem = { id: createVisitId(), time, label };
+    setReminders((prev) => {
+      const next = [...prev, newItem].sort((a, b) => a.time.localeCompare(b.time));
+      if (fbUser) saveUserRemindersCloud(fbUser.uid, next).catch(() => {});
+      return next;
+    });
+  };
+
+  const handleDeleteReminder = (id) => {
+    setReminders((prev) => {
+      const next = prev.filter((r) => r.id !== id);
+      if (fbUser) saveUserRemindersCloud(fbUser.uid, next).catch(() => {});
+      return next;
+    });
+  };
+
   const handleResetMock = () => {
     const seeded = resetLocalToMockPlaces();
     setPlaces(seeded);
@@ -374,9 +402,9 @@ export default function App() {
     : null;
 
   return (
-    <div className="paper-surface min-h-full flex flex-col max-w-lg mx-auto relative">
+    <div className="paper-surface h-dvh overflow-hidden flex flex-col max-w-lg mx-auto relative">
       {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-[#FAF8F5]/92 backdrop-blur-md border-b border-[#EAE2D6] px-4 py-3 pt-safe flex items-center justify-between">
+      <header className="shrink-0 z-30 bg-[#FAF8F5]/92 backdrop-blur-md border-b border-[#EAE2D6] px-4 py-3 pt-safe flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <img
             src="icon.svg"
@@ -547,6 +575,9 @@ export default function App() {
         onAddTag={handleRegisterTag}
         onDeleteTag={handleDeleteTag}
         onResetTags={handleResetTags}
+        reminders={reminders}
+        onAddReminder={handleAddReminder}
+        onDeleteReminder={handleDeleteReminder}
       />
 
       {/* Global Search Modal */}

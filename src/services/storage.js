@@ -7,6 +7,33 @@ const LS_KAKAO_KEY = 'lifestamp_kakao_key_v1';
 const LS_FONT_SCALE_KEY = 'lifestamp_font_scale_v1';
 const LS_TAGS_KEY = 'lifestamp_tags_v1';
 const LS_THEME_KEY = 'lifestamp_theme_v1';
+const LS_REMINDERS_KEY = 'lifestamp_reminders_v1';
+
+export function loadReminders() {
+  try {
+    const raw = localStorage.getItem(LS_REMINDERS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveReminders(reminders) {
+  try {
+    localStorage.setItem(LS_REMINDERS_KEY, JSON.stringify(reminders));
+  } catch {
+    // ignore
+  }
+  if (typeof window !== 'undefined' && window.LifeStampAndroid?.syncReminders) {
+    try {
+      window.LifeStampAndroid.syncReminders(JSON.stringify(reminders));
+    } catch {
+      // ignore
+    }
+  }
+}
 
 export function loadTheme() {
   try {

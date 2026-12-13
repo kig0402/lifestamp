@@ -135,6 +135,13 @@ export async function saveUserThemeCloud(uid, theme) {
   await setDoc(metaRef, { theme, updatedAt: Date.now() }, { merge: true });
 }
 
+export async function saveUserRemindersCloud(uid, reminders) {
+  if (!uid) return;
+  const { db } = initFirebaseServices();
+  const metaRef = doc(db, 'haru_users', uid, 'lifestamp_meta', 'state');
+  await setDoc(metaRef, { reminders, updatedAt: Date.now() }, { merge: true });
+}
+
 export function friendlyFirebaseError(err) {
   const code = String(err?.code || '');
   if (

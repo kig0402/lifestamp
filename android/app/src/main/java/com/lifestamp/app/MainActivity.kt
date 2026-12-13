@@ -55,6 +55,9 @@ class MainActivity : AppCompatActivity() {
             geoCallback = null
         }
 
+    private val notifPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -196,6 +199,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class DownloadBridge {
+        @JavascriptInterface
+        fun syncReminders(jsonStr: String) {
+            runOnUiThread {
+                ReminderScheduler.ensureChannel(this@MainActivity)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    jsonStr.trim() != "[]" &&
+                    ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                ReminderScheduler.saveAndScheduleAll(this@MainActivity, jsonStr)
+            }
+        }
+
         @JavascriptInterface
         fun saveToDownloads(fileName: String, content: String): String {
             return try {
