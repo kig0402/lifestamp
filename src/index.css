@@ -1,0 +1,127 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper-bg: #FAF8F5;
+  --paper-card: #FFFFFF;
+  --paper-border: #E8E0D5;
+  --ink-primary: #2B2623;
+  --ink-muted: #78716C;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background-color: var(--paper-bg);
+  color: var(--ink-primary);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+/* Subtle analog paper texture */
+.paper-surface {
+  background-color: #FAF8F5;
+  background-image:
+    radial-gradient(rgba(124, 74, 45, 0.035) 1px, transparent 0),
+    radial-gradient(rgba(43, 76, 126, 0.025) 1px, transparent 0);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+.paper-card {
+  background-color: #FFFFFF;
+  border: 1px solid #EAE2D6;
+  box-shadow: 0 2px 10px rgba(60, 44, 30, 0.04);
+}
+
+/* Safe area helpers for Galaxy S25 */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+/* Stamp Thump Animation */
+@keyframes stampThump {
+  0% {
+    transform: scale(2.4) rotate(-8deg);
+    opacity: 0;
+  }
+  58% {
+    transform: scale(0.92) rotate(var(--stamp-rot, -3deg));
+    opacity: 1;
+  }
+  78% {
+    transform: scale(1.02) rotate(var(--stamp-rot, -3deg));
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(var(--stamp-rot, -3deg));
+    opacity: 1;
+  }
+}
+
+@keyframes stampInkRipple {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.95);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+@keyframes containerMicroShake {
+  0%, 55%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  60% {
+    transform: translate3d(-3px, 3px, 0);
+  }
+  66% {
+    transform: translate3d(3px, -2px, 0);
+  }
+  72% {
+    transform: translate3d(-2px, -2px, 0);
+  }
+  78% {
+    transform: translate3d(2px, 2px, 0);
+  }
+  84% {
+    transform: translate3d(-1px, 1px, 0);
+  }
+}
+
+.animate-stamp-thump {
+  animation: stampThump 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-ink-ripple {
+  animation: stampInkRipple 0.72s ease-out forwards;
+}
+
+.animate-micro-shake {
+  animation: containerMicroShake 0.65s ease-out;
+}
+
+/* Hide scrollbars on horizontal filter chips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

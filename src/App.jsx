@@ -1,0 +1,425 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Map, BookOpen, CalendarDays, BarChart3, Cloud, Settings } from 'lucide-react';
+import TabMapStamp from './components/TabMapStamp';
+import TabStampbook from './components/TabStampbook';
+import TabCalendar from './components/TabCalendar';
+import TabStats from './components/TabStats';
+import StampBottomSheet from './components/StampBottomSheet';
+import StampThumpOverlay from './components/StampThumpOverlay';
+import PlaceDetailModal from './components/PlaceDetailModal';
+import SettingsModal from './components/SettingsModal';
+import {
+  getEffectiveKakaoKey,
+  loadLocalPlaces,
+  resetLocalToMockPlaces,
+  saveLocalPlaces,
+} from './services/storage';
+import {
+  deletePlaceCloud,
+  subscribeAuth,
+  subscribeUserPlaces,
+  syncAllPlacesCloud,
+  upsertPlaceCloud,
+} from './services/firebase';
+import {
+  createVisitId,
+  parseRegion,
+  randomStampRotation,
+} from './utils/placeUtils';
+
+const TABS = [
+  { id: 'map', label: '스탬프 찍기', Icon: Map },
+  { id: 'book', label: '스탬프북', Icon: BookOpen },
+  { id: 'calendar', label: '캘린더', Icon: CalendarDays },
+  { id: 'stats', label: '통계', Icon: BarChart3 },
+];
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('book');
+  const [places, setPlaces] = useState(() => loadLocalPlaces());
+  const [kakaoKey, setKakaoKey] = useState(() => getEffectiveKakaoKey());
+
+  // Firebase state
+  const [fbUser, setFbUser] = useState(null);
+  const [syncStatus, setSyncStatus] = useState('로컬 저장소 사용 중');
+  const initialCloudMergeDone = useRef(false);
+
+  // Modals & Sheets
+  const [sheetState, setSheetState] = useState({
+    isOpen: false,
+    kakaoPlace: null,
+    fixedDate: null,
+  });
+  const [detailPlaceId, setDetailPlaceId] = useState(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [stampThumpEvent, setStampThumpEvent] = useState(null);
+
+  // Map id -> place for O(1) lookup
+  const placesMap = useMemo(() => {
+    const map = new Map();
+    places.forEach((p) => {
+      if (p?.id) map.set(p.id, p);
+    });
+    return map;
+  }, [places]);
+
+  const detailPlace = useMemo(
+    () => (detailPlaceId ? placesMap.get(detailPlaceId) || null : null),
+    [detailPlaceId, placesMap]
+  );
+
+  // Save to LocalStorage whenever places changes
+  useEffect(() => {
+    saveLocalPlaces(places);
+  }, [places]);
+
+  // Android Back Button modal handler
+  useEffect(() => {
+    window.__lifestampCloseModal = () => {
+      if (stampThumpEvent) {
+        setStampThumpEvent(null);
+        return 'closed';
+      }
+      if (settingsOpen) {
+        setSettingsOpen(false);
+        return 'closed';
+      }
+      if (detailPlaceId) {
+        setDetailPlaceId(null);
+        return 'closed';
+      }
+      if (sheetState.isOpen) {
+        setSheetState({ isOpen: false, kakaoPlace: null, fixedDate: null });
+        return 'closed';
+      }
+      return 'none';
+    };
+    return () => {
+      delete window.__lifestampCloseModal;
+    };
+  }, [stampThumpEvent, settingsOpen, detailPlaceId, sheetState.isOpen]);
+
+  // Firebase Auth & Firestore Realtime Sync
+  useEffect(() => {
+    const unsubAuth = subscribeAuth((user) => {
+      setFbUser(user);
+      initialCloudMergeDone.current = false;
+      if (!user) {
+        setSyncStatus('로컬 저장소 사용 중');
+      } else {
+        setSyncStatus('클라우드 연결 중...');
+      }
+    });
+    return () => unsubAuth();
+  }, []);
+
+  useEffect(() => {
+    if (!fbUser) return;
+    const unsubSnap = subscribeUserPlaces(
+      fbUser.uid,
+      (cloudPlaces) => {
+        if (!initialCloudMergeDone.current) {
+          initialCloudMergeDone.current = true;
+          if (cloudPlaces.length === 0) {
+            // Cloud is empty -> upload local places
+            setPlaces((localNow) => {
+              if (localNow.length > 0) {
+                syncAllPlacesCloud(fbUser.uid, localNow).catch(() => {});
+              }
+              return localNow;
+            });
+            setSyncStatus('실시간 동기화 활성');
+            return;
+          }
+        }
+        if (cloudPlaces.length > 0) {
+          setPlaces(cloudPlaces);
+        }
+        setSyncStatus('실시간 동기화 활성');
+      },
+      () => {
+        setSyncStatus('동기화 일시 오류 (로컬 저장됨)');
+      }
+    );
+    return () => unsubSnap();
+  }, [fbUser]);
+
+  // Open Stamp Bottom Sheet
+  const handleSelectKakaoPlace = useCallback((kakaoPlace, fixedDate = null) => {
+    setSheetState({
+      isOpen: true,
+      kakaoPlace,
+      fixedDate,
+    });
+  }, []);
+
+  // Confirm Stamp (Create or Append Visit)
+  const handleConfirmStamp = ({
+    kakaoPlace,
+    category,
+    visitDate,
+    rating,
+    tags,
+    memo,
+  }) => {
+    const rawId = String(kakaoPlace.id || '');
+    const placeId = rawId.startsWith('kakao_') ? rawId : `kakao_${rawId}`;
+    const existing = placesMap.get(placeId) || placesMap.get(rawId);
+
+    const newVisit = {
+      id: createVisitId(),
+      date: visitDate,
+      memo,
+    };
+
+    let updatedPlace;
+    if (existing) {
+      const mergedTags = Array.from(
+        new Set([...(existing.tags || []), ...(tags || [])])
+      );
+      updatedPlace = {
+        ...existing,
+        category,
+        rating: rating > 0 ? rating : existing.rating || 0,
+        tags: mergedTags,
+        visits: [newVisit, ...(existing.visits || [])],
+      };
+      setPlaces((prev) =>
+        prev.map((p) => (p.id === existing.id ? updatedPlace : p))
+      );
+    } else {
+      const address =
+        kakaoPlace.road_address_name ||
+        kakaoPlace.address_name ||
+        kakaoPlace.address ||
+        '';
+      const { region1, region2 } = parseRegion(
+        kakaoPlace.address_name || address
+      );
+      updatedPlace = {
+        id: placeId,
+        name: kakaoPlace.place_name || kakaoPlace.name,
+        category,
+        region1,
+        region2,
+        address,
+        lat: parseFloat(kakaoPlace.y) || 0,
+        lng: parseFloat(kakaoPlace.x) || 0,
+        placeUrl: kakaoPlace.place_url || '',
+        rating: rating || 0,
+        tags: tags || [],
+        stampRotation: randomStampRotation(),
+        visits: [newVisit],
+      };
+      setPlaces((prev) => [updatedPlace, ...prev]);
+    }
+
+    if (fbUser) {
+      upsertPlaceCloud(fbUser.uid, updatedPlace).catch(() => {});
+    }
+
+    setSheetState({ isOpen: false, kakaoPlace: null, fixedDate: null });
+    setStampThumpEvent({
+      place: updatedPlace,
+      visitCount: updatedPlace.visits.length,
+    });
+  };
+
+  const handleUpdatePlace = (updated) => {
+    setPlaces((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    if (fbUser) {
+      upsertPlaceCloud(fbUser.uid, updated).catch(() => {});
+    }
+  };
+
+  const handleDeletePlace = (placeId) => {
+    setPlaces((prev) => prev.filter((p) => p.id !== placeId));
+    setDetailPlaceId(null);
+    if (fbUser) {
+      deletePlaceCloud(fbUser.uid, placeId).catch(() => {});
+    }
+  };
+
+  const handleResetMock = () => {
+    const seeded = resetLocalToMockPlaces();
+    setPlaces(seeded);
+    if (fbUser) {
+      syncAllPlacesCloud(fbUser.uid, seeded).catch(() => {});
+    }
+  };
+
+  const handleImportPlaces = (importedList) => {
+    setPlaces(importedList);
+    if (fbUser) {
+      syncAllPlacesCloud(fbUser.uid, importedList).catch(() => {});
+    }
+  };
+
+  const handleManualSync = async () => {
+    if (!fbUser) return;
+    setSyncStatus('클라우드 저장 중...');
+    try {
+      await syncAllPlacesCloud(fbUser.uid, places);
+      setSyncStatus('동기화 완료');
+    } catch {
+      setSyncStatus('동기화 실패');
+    }
+  };
+
+  const existingForSheet = sheetState.kakaoPlace
+    ? placesMap.get(`kakao_${sheetState.kakaoPlace.id}`) ||
+      placesMap.get(sheetState.kakaoPlace.id) ||
+      null
+    : null;
+
+  return (
+    <div className="paper-surface min-h-full flex flex-col max-w-lg mx-auto relative">
+      {/* Top Header */}
+      <header className="sticky top-0 z-30 bg-[#FAF8F5]/92 backdrop-blur-md border-b border-[#EAE2D6] px-4 py-3 pt-safe flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <img
+            src="icon.svg"
+            alt="라이프 스탬프"
+            className="w-9 h-9 rounded-xl shadow-sm border border-[#E5DDD1]"
+          />
+          <div>
+            <h1 className="text-base font-extrabold text-[#2B2623] leading-tight tracking-tight">
+              라이프 스탬프
+            </h1>
+            <p className="text-[11px] font-medium text-[#78716C]">{syncStatus}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="relative p-2.5 rounded-full bg-white border border-[#E5DDD1] text-[#57504B] active:scale-95"
+            aria-label="클라우드 동기화"
+          >
+            <Cloud size={18} className={fbUser ? 'text-[#2B4C7E]' : 'text-[#A8A29E]'} />
+            <span
+              className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${
+                fbUser ? 'bg-[#3B5249]' : 'bg-[#D6CEC2]'
+              }`}
+            />
+          </button>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="p-2.5 rounded-full bg-white border border-[#E5DDD1] text-[#57504B] active:scale-95"
+            aria-label="설정"
+          >
+            <Settings size={18} />
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 overflow-y-auto pb-20">
+        {activeTab === 'map' && (
+          <TabMapStamp
+            kakaoKey={kakaoKey}
+            onKakaoKeySaved={(k) => setKakaoKey(k)}
+            existingPlacesMap={placesMap}
+            onSelectPlace={(item) => handleSelectKakaoPlace(item, null)}
+          />
+        )}
+
+        {activeTab === 'book' && (
+          <TabStampbook
+            places={places}
+            onOpenPlaceDetail={(p) => setDetailPlaceId(p.id)}
+          />
+        )}
+
+        {activeTab === 'calendar' && (
+          <TabCalendar
+            places={places}
+            kakaoKey={kakaoKey}
+            onOpenPlaceDetail={(p) => setDetailPlaceId(p.id)}
+            onSelectPlaceForDate={(item, date) =>
+              handleSelectKakaoPlace(item, date)
+            }
+          />
+        )}
+
+        {activeTab === 'stats' && (
+          <TabStats
+            places={places}
+            onOpenPlaceDetail={(p) => setDetailPlaceId(p.id)}
+          />
+        )}
+      </main>
+
+      {/* Bottom 4-Tab Navigation */}
+      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-t border-[#E5DDD1] px-2 pt-1.5 pb-safe">
+        <div className="grid grid-cols-4 gap-1">
+          {TABS.map(({ id, label, Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                className={`flex flex-col items-center justify-center py-2 rounded-2xl transition-colors active:scale-95 ${
+                  active
+                    ? 'text-[#7C4A2D] bg-[#F6ECE5]/80'
+                    : 'text-[#78716C]'
+                }`}
+              >
+                <Icon size={20} strokeWidth={active ? 2.4 : 1.9} />
+                <span
+                  className={`mt-1 text-[11px] ${
+                    active ? 'font-extrabold' : 'font-semibold'
+                  }`}
+                >
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Stamp Bottom Sheet */}
+      <StampBottomSheet
+        isOpen={sheetState.isOpen}
+        kakaoPlace={sheetState.kakaoPlace}
+        existingPlace={existingForSheet}
+        fixedDate={sheetState.fixedDate}
+        onClose={() =>
+          setSheetState({ isOpen: false, kakaoPlace: null, fixedDate: null })
+        }
+        onConfirm={handleConfirmStamp}
+      />
+
+      {/* Place Detail Modal */}
+      <PlaceDetailModal
+        place={detailPlace}
+        onClose={() => setDetailPlaceId(null)}
+        onUpdatePlace={handleUpdatePlace}
+        onDeletePlace={handleDeletePlace}
+      />
+
+      {/* Settings Modal */}
+      <SettingsModal
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        user={fbUser}
+        syncStatus={syncStatus}
+        onManualSync={handleManualSync}
+        places={places}
+        onResetMock={handleResetMock}
+        onImportPlaces={handleImportPlaces}
+        onKakaoKeySaved={(k) => setKakaoKey(k)}
+      />
+
+      {/* Stamp Thump Animation Overlay */}
+      <StampThumpOverlay
+        stampEvent={stampThumpEvent}
+        onDone={() => setStampThumpEvent(null)}
+      />
+    </div>
+  );
+}

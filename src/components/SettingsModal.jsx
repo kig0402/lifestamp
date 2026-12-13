@@ -1,0 +1,305 @@
+import React, { useState } from 'react';
+import {
+  X,
+  Cloud,
+  KeyRound,
+  RotateCcw,
+  Download,
+  Upload,
+  LogOut,
+  RefreshCw,
+} from 'lucide-react';
+import {
+  getEnvKakaoKey,
+  getEffectiveKakaoKey,
+  saveLocalKakaoKey,
+} from '../services/storage';
+import {
+  loginWithEmail,
+  registerWithEmail,
+  logoutFirebase,
+  friendlyFirebaseError,
+} from '../services/firebase';
+
+export default function SettingsModal({
+  isOpen,
+  onClose,
+  user,
+  syncStatus,
+  onManualSync,
+  places,
+  onResetMock,
+  onImportPlaces,
+  onKakaoKeySaved,
+}) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  const envKey = getEnvKakaoKey();
+  const [kakaoInput, setKakaoInput] = useState(() => getEffectiveKakaoKey());
+  const [kakaoSavedMsg, setKakaoSavedMsg] = useState('');
+
+  if (!isOpen) return null;
+
+  const handleAuth = async (mode) => {
+    if (!email.trim() || !password) {
+      setAuthError('이메일과 비밀번호를 입력해 주세요.');
+      return;
+    }
+    setAuthLoading(true);
+    setAuthError('');
+    try {
+      if (mode === 'login') {
+        await loginWithEmail(email, password);
+      } else {
+        await registerWithEmail(email, password);
+      }
+      setPassword('');
+    } catch (err) {
+      setAuthError(friendlyFirebaseError(err));
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleSaveKakaoKey = () => {
+    saveLocalKakaoKey(kakaoInput);
+    setKakaoSavedMsg('저장되었습니다! 지도를 다시 불러옵니다.');
+    onKakaoKeySaved(kakaoInput.trim());
+    setTimeout(() => setKakaoSavedMsg(''), 2500);
+  };
+
+  const handleExportJson = () => {
+    const payload = JSON.stringify(
+      {
+        app: 'LifeStamp',
+        exportedAt: new Date().toISOString(),
+        places,
+      },
+      null,
+      2
+    );
+    const fileName = `lifestamp-backup-${new Date().toISOString().slice(0, 10)}.json`;
+
+    // 갤럭시 S25 APK 안드로이드 브릿지 지원
+    if (window.LifeStampAndroid?.saveToDownloads) {
+      const res = window.LifeStampAndroid.saveToDownloads(fileName, payload);
+      if (res === 'ok') {
+        alert(`내 파일 > Download 폴더에 저장되었습니다.\n(${fileName})`);
+        return;
+      }
+    }
+
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportJson = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        const list = Array.isArray(parsed) ? parsed : parsed.places;
+        if (!Array.isArray(list)) {
+          alert('올바른 라이프 스탬프 백업 파일이 아닙니다.');
+          return;
+        }
+        onImportPlaces(list);
+        alert(`${list.length}개의 장소 데이터를 불러왔습니다.`);
+      } catch {
+        alert('JSON 파일을 읽는 중 오류가 발생했습니다.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[1px]"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-[#FAF8F5] border border-[#E5DDD1] shadow-2xl max-h-[90vh] overflow-y-auto pb-safe"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-[#FAF8F5]/95 backdrop-blur border-b border-[#EAE2D6]">
+          <h3 className="text-base font-extrabold text-[#2B2623]">설정 및 동기화</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-full bg-[#EFE9E0] text-[#57504B]"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="p-5 space-y-5">
+          {/* Firebase Cloud Sync */}
+          <section className="paper-card rounded-2xl p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <Cloud size={18} className="text-[#2B4C7E]" />
+              <h4 className="text-sm font-extrabold text-[#2B2623]">
+                Firebase 클라우드 동기화
+              </h4>
+            </div>
+            <p className="text-xs text-[#78716C] leading-relaxed">
+              하루투두 · 하루사유와 동일한 계정으로 로그인하면 갤럭시 S25와 PC 웹에서 스탬프가 실시간 동기화됩니다.
+            </p>
+
+            {user ? (
+              <div className="p-3 rounded-xl bg-[#E8EEF7] border border-[#BCCBE2] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-extrabold text-[#2B4C7E]">
+                      {user.email}
+                    </p>
+                    <p className="text-[11px] text-[#4A628A]">{syncStatus}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => logoutFirebase()}
+                    className="px-2.5 py-1.5 rounded-lg bg-white text-xs font-bold text-[#57504B] flex items-center gap-1"
+                  >
+                    <LogOut size={13} /> 로그아웃
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={onManualSync}
+                  className="w-full py-2.5 rounded-xl bg-[#2B4C7E] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                >
+                  <RefreshCw size={14} /> 지금 전체 클라우드 동기화
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="이메일"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-sm"
+                />
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="비밀번호"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-sm"
+                />
+                {authError && (
+                  <p className="text-xs font-semibold text-[#A63A3A]">{authError}</p>
+                )}
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={authLoading}
+                    onClick={() => handleAuth('login')}
+                    className="flex-1 py-2.5 rounded-xl bg-[#2B4C7E] text-white text-xs font-bold"
+                  >
+                    {authLoading ? '연결 중...' : '로그인'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={authLoading}
+                    onClick={() => handleAuth('register')}
+                    className="flex-1 py-2.5 rounded-xl bg-[#EFE9E0] text-[#2B2623] text-xs font-bold"
+                  >
+                    신규 가입
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Kakao Map Key */}
+          <section className="paper-card rounded-2xl p-4 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <KeyRound size={18} className="text-[#7C4A2D]" />
+              <h4 className="text-sm font-extrabold text-[#2B2623]">
+                카카오맵 JavaScript API 키
+              </h4>
+            </div>
+            {envKey ? (
+              <p className="text-xs font-semibold text-[#3B5249]">
+                환경변수(VITE_KAKAO_MAP_KEY)가 설정되어 있습니다.
+              </p>
+            ) : (
+              <>
+                <p className="text-xs text-[#78716C] leading-relaxed">
+                  카카오 개발자 콘솔의 JavaScript 키를 입력해 주세요. 플랫폼(Web) 도메인에{' '}
+                  <code className="bg-[#F3EFE8] px-1 rounded">https://kig0402.github.io</code> 와{' '}
+                  <code className="bg-[#F3EFE8] px-1 rounded">http://localhost:5173</code> 이 등록되어 있어야 합니다.
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={kakaoInput}
+                    onChange={(e) => setKakaoInput(e.target.value)}
+                    placeholder="JavaScript 키 붙여넣기"
+                    className="flex-1 px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSaveKakaoKey}
+                    className="px-4 py-2.5 rounded-xl bg-[#7C4A2D] text-white text-xs font-bold shrink-0"
+                  >
+                    저장
+                  </button>
+                </div>
+                {kakaoSavedMsg && (
+                  <p className="text-xs font-bold text-[#3B5249]">{kakaoSavedMsg}</p>
+                )}
+              </>
+            )}
+          </section>
+
+          {/* Data Backup & Reset */}
+          <section className="paper-card rounded-2xl p-4 space-y-2.5">
+            <h4 className="text-sm font-extrabold text-[#2B2623]">데이터 관리</h4>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={handleExportJson}
+                className="py-2.5 px-3 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs font-bold text-[#2B2623] flex items-center justify-center gap-1.5"
+              >
+                <Download size={14} /> JSON 백업
+              </button>
+              <label className="py-2.5 px-3 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs font-bold text-[#2B2623] flex items-center justify-center gap-1.5 cursor-pointer">
+                <Upload size={14} /> JSON 복원
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleImportJson}
+                  className="hidden"
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm('현재 데이터를 부산/울산/경주 샘플 데이터 6건으로 초기화할까요?')) {
+                  onResetMock();
+                  onClose();
+                }
+              }}
+              className="w-full py-2.5 rounded-xl bg-[#F8E8E8] border border-[#E4BFBF] text-xs font-bold text-[#A63A3A] flex items-center justify-center gap-1.5"
+            >
+              <RotateCcw size={14} /> 샘플 데이터로 초기화
+            </button>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
