@@ -7,6 +7,7 @@ import {
   MapPin,
   Check,
   Calendar,
+  Pencil,
 } from 'lucide-react';
 import StampSvg from './StampSvg';
 import StarRating from './StarRating';
@@ -16,6 +17,7 @@ import {
   PRESET_TAGS,
   createVisitId,
   formatKoreanDate,
+  parseRegion,
   todayISO,
 } from '../utils/placeUtils';
 
@@ -39,6 +41,9 @@ export default function PlaceDetailModal({
   const [editingVisitMemo, setEditingVisitMemo] = useState('');
   const [confirmDeleteVisitId, setConfirmDeleteVisitId] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editingPlaceInfo, setEditingPlaceInfo] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editAddress, setEditAddress] = useState('');
 
   useEffect(() => {
     if (!place) return;
@@ -53,6 +58,9 @@ export default function PlaceDetailModal({
     setEditingVisitId(null);
     setConfirmDeleteVisitId(null);
     setConfirmDelete(false);
+    setEditingPlaceInfo(false);
+    setEditName(place.name || '');
+    setEditAddress(place.address || '');
   }, [place]);
 
   if (!place) return null;
@@ -141,6 +149,21 @@ export default function PlaceDetailModal({
     persistUpdate({ visits: nextVisits });
   };
 
+  const handleSavePlaceInfo = (e) => {
+    e.preventDefault();
+    const cleanName = editName.trim();
+    if (!cleanName) return;
+    const cleanAddress = editAddress.trim();
+    const { region1, region2 } = parseRegion(cleanAddress);
+    setEditingPlaceInfo(false);
+    persistUpdate({
+      name: cleanName,
+      address: cleanAddress,
+      region1,
+      region2,
+    });
+  };
+
   return (
     <div
       className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[1px]"
@@ -183,15 +206,65 @@ export default function PlaceDetailModal({
               />
             </div>
             <div className="min-w-0 flex-1 space-y-2">
-              <div>
-                <p className="text-lg font-extrabold text-[#2B2623] leading-tight">
-                  {place.name}
-                </p>
-                <p className="mt-1 text-xs text-[#78716C] flex items-start gap-1">
-                  <MapPin size={13} className="shrink-0 mt-0.5" />
-                  <span>{place.address}</span>
-                </p>
-              </div>
+              {editingPlaceInfo ? (
+                <form onSubmit={handleSavePlaceInfo} className="space-y-2">
+                  <input
+                    type="text"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    placeholder="상호명"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#7C4A2D] text-xs font-bold"
+                    required
+                  />
+                  <input
+                    type="text"
+                    value={editAddress}
+                    onChange={(e) => setEditAddress(e.target.value)}
+                    placeholder="주소 (예: 울산 남구 무거동)"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#E5DDD1] text-xs"
+                  />
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPlaceInfo(false);
+                        setEditName(place.name || '');
+                        setEditAddress(place.address || '');
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-[#EFE9E0] text-[11px] font-bold text-[#57504B]"
+                    >
+                      취소
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-2.5 py-1 rounded-lg bg-[#3B5249] text-white text-[11px] font-bold"
+                    >
+                      저장
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div>
+                  <div className="flex items-start justify-between gap-1.5">
+                    <p className="text-lg font-extrabold text-[#2B2623] leading-tight">
+                      {place.name}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setEditingPlaceInfo(true)}
+                      className="p-1.5 rounded-lg bg-[#FAF8F5] border border-[#E5DDD1] text-[#57504B] shrink-0"
+                      aria-label="상호명 및 주소 수정"
+                      title="상호명 · 주소 수정"
+                    >
+                      <Pencil size={13} />
+                    </button>
+                  </div>
+                  <p className="mt-1 text-xs text-[#78716C] flex items-start gap-1">
+                    <MapPin size={13} className="shrink-0 mt-0.5" />
+                    <span>{place.address || '주소 미입력'}</span>
+                  </p>
+                </div>
+              )}
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-[#F3EFE8] text-[#57504B]">
                   총 {visits.length}회 방문
@@ -220,7 +293,22 @@ export default function PlaceDetailModal({
               {CATEGORIES.map((cat) => {
                 const active = category === cat;
                 const cMeta = CATEGORY_META[cat];
-                return (
+                const handleSavePlaceInfo = (e) => {
+    e.preventDefault();
+    const cleanName = editName.trim();
+    if (!cleanName) return;
+    const cleanAddress = editAddress.trim();
+    const { region1, region2 } = parseRegion(cleanAddress);
+    setEditingPlaceInfo(false);
+    persistUpdate({
+      name: cleanName,
+      address: cleanAddress,
+      region1,
+      region2,
+    });
+  };
+
+  return (
                   <button
                     key={cat}
                     type="button"
@@ -261,7 +349,22 @@ export default function PlaceDetailModal({
               <div className="flex flex-wrap gap-1.5">
                 {availableTags.map((tag) => {
                   const active = tags.includes(tag);
-                  return (
+                  const handleSavePlaceInfo = (e) => {
+    e.preventDefault();
+    const cleanName = editName.trim();
+    if (!cleanName) return;
+    const cleanAddress = editAddress.trim();
+    const { region1, region2 } = parseRegion(cleanAddress);
+    setEditingPlaceInfo(false);
+    persistUpdate({
+      name: cleanName,
+      address: cleanAddress,
+      region1,
+      region2,
+    });
+  };
+
+  return (
                     <button
                       key={tag}
                       type="button"
