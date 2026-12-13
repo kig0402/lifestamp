@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Map, BookOpen, CalendarDays, BarChart3, Cloud, Settings } from 'lucide-react';
+import { Map as MapIcon, BookOpen, CalendarDays, BarChart3, Cloud, Settings } from 'lucide-react';
 import TabMapStamp from './components/TabMapStamp';
 import TabStampbook from './components/TabStampbook';
 import TabCalendar from './components/TabCalendar';
@@ -28,7 +28,7 @@ import {
 } from './utils/placeUtils';
 
 const TABS = [
-  { id: 'map', label: '스탬프 찍기', Icon: Map },
+  { id: 'map', label: '스탬프 찍기', Icon: MapIcon },
   { id: 'book', label: '스탬프북', Icon: BookOpen },
   { id: 'calendar', label: '캘린더', Icon: CalendarDays },
   { id: 'stats', label: '통계', Icon: BarChart3 },
