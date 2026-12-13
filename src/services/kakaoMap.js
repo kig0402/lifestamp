@@ -57,17 +57,27 @@ export function searchKakaoKeyword(kakao, query, options = {}) {
       resolve([]);
       return;
     }
+    const { maxPages = 2, ...kakaoOpts } = options;
     const ps = new kakao.maps.services.Places();
+    const collected = [];
+
     ps.keywordSearch(
       query.trim(),
-      (data, status) => {
+      (data, status, pagination) => {
         if (status === kakao.maps.services.Status.OK && Array.isArray(data)) {
-          resolve(data);
-        } else {
-          resolve([]);
+          collected.push(...data);
+          if (
+            pagination &&
+            pagination.hasNextPage &&
+            pagination.current < maxPages
+          ) {
+            pagination.nextPage();
+            return;
+          }
         }
+        resolve(collected);
       },
-      options
+      { size: 15, ...kakaoOpts }
     );
   });
 }

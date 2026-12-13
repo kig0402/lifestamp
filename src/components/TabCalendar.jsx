@@ -248,13 +248,13 @@ export default function TabCalendar({
     try {
       if (kakaoKey) {
         const kakao = await loadKakaoSdk(kakaoKey);
-        const remote = await searchKakaoKeyword(kakao, q);
+        const remote = await searchKakaoKeyword(kakao, q, { maxPages: 3 });
         const seen = new Set(localMatches.map((m) => m.place_name));
         const merged = [
           ...localMatches,
           ...remote.filter((r) => !seen.has(r.place_name)),
         ];
-        setInlineResults(merged.slice(0, 8));
+        setInlineResults(merged);
       } else {
         setInlineResults(localMatches);
       }

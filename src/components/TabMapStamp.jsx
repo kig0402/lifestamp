@@ -30,6 +30,7 @@ export default function TabMapStamp({
   const [mode, setMode] = useState('nearby'); // 'nearby' | 'search'
   const [nearbyFilter, setNearbyFilter] = useState('전체');
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchSort, setSearchSort] = useState('distance'); // 'distance' | 'accuracy'
 
   const [sdkState, setSdkState] = useState('idle'); // 'idle' | 'loading' | 'ready' | 'nokey' | 'error'
   const [keyInput, setKeyInput] = useState('');
@@ -112,11 +113,11 @@ export default function TabMapStamp({
             }),
           ]);
           collected = [
-            ...cafes.slice(0, 5),
-            ...temples.slice(0, 3),
-            ...foods.slice(0, 5),
-            ...tours.slice(0, 4),
-            ...cultures.slice(0, 4),
+            ...cafes,
+            ...temples,
+            ...foods,
+            ...tours,
+            ...cultures,
           ];
         } else if (filterCat === '카페') {
           collected = await searchKakaoCategory(kakao, 'CE7', lat, lng, 3000);
@@ -221,17 +222,36 @@ export default function TabMapStamp({
     }
   }, [nearbyFilter, mode]);
 
+  const runKeywordSearch = useCallback(
+    async (sortType = searchSort) => {
+      if (!searchQuery.trim() || !kakaoRef.current) return;
+      const kakao = kakaoRef.current;
+      setSearching(true);
+      try {
+        const opts =
+          sortType === 'distance'
+            ? {
+                maxPages: 3,
+                location: new kakao.maps.LatLng(center.lat, center.lng),
+                sort: kakao.maps.services.SortBy.DISTANCE,
+              }
+            : {
+                maxPages: 3,
+                sort: kakao.maps.services.SortBy.ACCURACY,
+              };
+        const list = await searchKakaoKeyword(kakao, searchQuery, opts);
+        setResults(list);
+        renderMarkers(list);
+      } finally {
+        setSearching(false);
+      }
+    },
+    [searchQuery, searchSort, center.lat, center.lng, renderMarkers]
+  );
+
   const handleKeywordSearch = async (e) => {
     e.preventDefault();
-    if (!searchQuery.trim() || !kakaoRef.current) return;
-    setSearching(true);
-    try {
-      const list = await searchKakaoKeyword(kakaoRef.current, searchQuery);
-      setResults(list);
-      renderMarkers(list);
-    } finally {
-      setSearching(false);
-    }
+    await runKeywordSearch(searchSort);
   };
 
   const handleQuickSaveKey = (e) => {
@@ -291,27 +311,59 @@ export default function TabMapStamp({
             })}
           </div>
         ) : (
-          <form onSubmit={handleKeywordSearch} className="flex gap-2">
-            <div className="relative flex-1 min-w-0">
-              <Search
-                size={16}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#78716C]"
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="상호명, 지역명 검색 (예: 기장 탄티카페)"
-                className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-white border border-[#E5DDD1] text-sm focus:outline-none focus:border-[#7C4A2D]"
-              />
+          <div className="space-y-2">
+            <form onSubmit={handleKeywordSearch} className="flex gap-2">
+              <div className="relative flex-1 min-w-0">
+                <Search
+                  size={16}
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#78716C]"
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="상호명, 지역명 검색 (예: 기장 탄티카페)"
+                  className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-white border border-[#E5DDD1] text-sm focus:outline-none focus:border-[#7C4A2D]"
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-4 py-2.5 rounded-xl bg-[#7C4A2D] text-white text-xs font-extrabold whitespace-nowrap shrink-0 active:scale-95"
+              >
+                검색
+              </button>
+            </form>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchSort('distance');
+                  if (searchQuery.trim()) runKeywordSearch('distance');
+                }}
+                className={`px-3 py-1 rounded-full text-[11px] font-bold border ${
+                  searchSort === 'distance'
+                    ? 'bg-[#2B2623] text-white border-[#2B2623]'
+                    : 'bg-white text-[#57504B] border-[#E5DDD1]'
+                }`}
+              >
+                내 위치 가까운 순
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchSort('accuracy');
+                  if (searchQuery.trim()) runKeywordSearch('accuracy');
+                }}
+                className={`px-3 py-1 rounded-full text-[11px] font-bold border ${
+                  searchSort === 'accuracy'
+                    ? 'bg-[#2B2623] text-white border-[#2B2623]'
+                    : 'bg-white text-[#57504B] border-[#E5DDD1]'
+                }`}
+              >
+                전국 정확도 순
+              </button>
             </div>
-            <button
-              type="submit"
-              className="px-4 py-2.5 rounded-xl bg-[#7C4A2D] text-white text-xs font-extrabold shrink-0 active:scale-95"
-            >
-              검색
-            </button>
-          </form>
+          </div>
         )}
       </div>
 
