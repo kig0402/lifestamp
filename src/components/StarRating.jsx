@@ -1,7 +1,7 @@
 import React from 'react';
 import { Star } from 'lucide-react';
 
-export default function StarRating({ value = 0, onChange, readonly = false, size = 24 }) {
+export default function StarRating({ value = 0, onChange, readonly = false, size = 36 }) {
   const numVal = Number(value) || 0;
 
   const handleStarClick = (starIndex, isLeftHalf) => {
@@ -11,7 +11,7 @@ export default function StarRating({ value = 0, onChange, readonly = false, size
   };
 
   return (
-    <div className="inline-flex items-center gap-1">
+    <div className={`inline-flex items-center ${readonly ? 'gap-1' : 'gap-2'}`}>
       {[1, 2, 3, 4, 5].map((starIndex) => {
         const full = numVal >= starIndex;
         const half = !full && numVal >= starIndex - 0.5;

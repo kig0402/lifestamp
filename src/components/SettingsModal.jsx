@@ -364,15 +364,16 @@ export default function SettingsModal({
                     key={t.id}
                     type="button"
                     onClick={() => onChangeTheme(t.id)}
-                    className={`p-2.5 rounded-xl border text-center transition-all ${
+                    className={`px-1.5 py-2.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-0.5 min-w-0 ${
                       active
                         ? 'bg-[#7C4A2D] text-white border-[#7C4A2D] shadow-sm'
                         : 'bg-[#FAF8F5] text-[#2B2623] border-[#E5DDD1]'
                     }`}
                   >
-                    <div className="text-xs font-extrabold whitespace-nowrap">
-                      {t.emoji} {t.name}
-                    </div>
+                    <span className="text-base leading-none">{t.emoji}</span>
+                    <span className="text-[11px] font-extrabold leading-tight break-keep">
+                      {t.name}
+                    </span>
                   </button>
                 );
               })}

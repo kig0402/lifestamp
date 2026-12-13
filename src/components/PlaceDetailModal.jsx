@@ -339,7 +339,7 @@ export default function PlaceDetailModal({
               <label className="block text-xs font-bold text-[#78716C] mb-2">
                 우리 가족 별점
               </label>
-              <StarRating value={rating} onChange={handleRatingChange} size={28} />
+              <StarRating value={rating} onChange={handleRatingChange} size={38} />
             </div>
 
             <div>

@@ -273,7 +273,7 @@ export default function StampBottomSheet({
                   <label className="block text-xs font-bold text-[#78716C] mb-2">
                     별점 (0.5 단위)
                   </label>
-                  <StarRating value={rating} onChange={setRating} size={28} />
+                  <StarRating value={rating} onChange={setRating} size={38} />
                 </div>
 
                 {/* Tags */}
