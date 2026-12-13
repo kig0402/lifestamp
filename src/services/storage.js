@@ -3,6 +3,38 @@ import { MOCK_PLACES } from '../data/mockPlaces';
 const LS_PLACES_KEY = 'lifestamp_places_v1';
 const LS_INIT_KEY = 'lifestamp_initialized_v1';
 const LS_KAKAO_KEY = 'lifestamp_kakao_key_v1';
+const LS_FONT_SCALE_KEY = 'lifestamp_font_scale_v1';
+
+export const FONT_SCALE_OPTIONS = [
+  { id: 'sm', label: '작게', px: 14.5 },
+  { id: 'md', label: '보통', px: 16 },
+  { id: 'lg', label: '크게', px: 18 },
+  { id: 'xl', label: '아주 크게', px: 20 },
+];
+
+export function loadFontScale() {
+  try {
+    const saved = localStorage.getItem(LS_FONT_SCALE_KEY);
+    if (FONT_SCALE_OPTIONS.some((o) => o.id === saved)) return saved;
+  } catch {
+    // ignore
+  }
+  return 'md';
+}
+
+export function saveAndApplyFontScale(scaleId) {
+  const opt =
+    FONT_SCALE_OPTIONS.find((o) => o.id === scaleId) || FONT_SCALE_OPTIONS[1];
+  try {
+    localStorage.setItem(LS_FONT_SCALE_KEY, opt.id);
+  } catch {
+    // ignore
+  }
+  if (typeof document !== 'undefined') {
+    document.documentElement.style.fontSize = `${opt.px}px`;
+  }
+  return opt.id;
+}
 
 export function loadLocalPlaces() {
   try {

@@ -10,8 +10,10 @@ import PlaceDetailModal from './components/PlaceDetailModal';
 import SettingsModal from './components/SettingsModal';
 import {
   getEffectiveKakaoKey,
+  loadFontScale,
   loadLocalPlaces,
   resetLocalToMockPlaces,
+  saveAndApplyFontScale,
   saveLocalPlaces,
 } from './services/storage';
 import {
@@ -38,6 +40,11 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('book');
   const [places, setPlaces] = useState(() => loadLocalPlaces());
   const [kakaoKey, setKakaoKey] = useState(() => getEffectiveKakaoKey());
+  const [fontScale, setFontScale] = useState(() => loadFontScale());
+
+  useEffect(() => {
+    saveAndApplyFontScale(fontScale);
+  }, [fontScale]);
 
   // Firebase state
   const [fbUser, setFbUser] = useState(null);
@@ -413,6 +420,8 @@ export default function App() {
         onResetMock={handleResetMock}
         onImportPlaces={handleImportPlaces}
         onKakaoKeySaved={(k) => setKakaoKey(k)}
+        fontScale={fontScale}
+        onChangeFontScale={(id) => setFontScale(id)}
       />
 
       {/* Stamp Thump Animation Overlay */}

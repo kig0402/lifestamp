@@ -200,7 +200,7 @@ export default function PlaceDetailModal({
             <label className="block text-xs font-bold text-[#78716C] mb-1.5">
               카테고리 변경
             </label>
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className="grid grid-cols-3 gap-1.5">
               {CATEGORIES.map((cat) => {
                 const active = category === cat;
                 const cMeta = CATEGORY_META[cat];

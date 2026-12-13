@@ -8,8 +8,10 @@ import {
   Upload,
   LogOut,
   RefreshCw,
+  Type,
 } from 'lucide-react';
 import {
+  FONT_SCALE_OPTIONS,
   getEnvKakaoKey,
   getEffectiveKakaoKey,
   saveLocalKakaoKey,
@@ -31,6 +33,8 @@ export default function SettingsModal({
   onResetMock,
   onImportPlaces,
   onKakaoKeySaved,
+  fontScale,
+  onChangeFontScale,
 }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -262,6 +266,35 @@ export default function SettingsModal({
                 )}
               </>
             )}
+          </section>
+
+          {/* Font Size */}
+          <section className="paper-card rounded-2xl p-4 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <Type size={18} className="text-[#3B5249]" />
+              <h4 className="text-sm font-extrabold text-[#2B2623]">
+                화면 글자 크기
+              </h4>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {FONT_SCALE_OPTIONS.map((opt) => {
+                const active = fontScale === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onChangeFontScale(opt.id)}
+                    className={`py-2.5 rounded-xl text-xs font-bold border transition-colors ${
+                      active
+                        ? 'bg-[#3B5249] text-white border-[#3B5249]'
+                        : 'bg-[#FAF8F5] text-[#57504B] border-[#E5DDD1]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </section>
 
           {/* Data Backup & Reset */}

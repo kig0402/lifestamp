@@ -135,7 +135,7 @@ export default function StampBottomSheet({
             <label className="block text-xs font-bold text-[#78716C] mb-2">
               카테고리
             </label>
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className="grid grid-cols-3 gap-1.5">
               {CATEGORIES.map((cat) => {
                 const active = category === cat;
                 const cMeta = CATEGORY_META[cat];

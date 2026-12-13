@@ -1,4 +1,4 @@
-export const CATEGORIES = ['카페', '사찰', '음식점', '관광지', '기타'];
+export const CATEGORIES = ['카페', '사찰', '음식점', '관광지', '문화', '기타'];
 
 export const CATEGORY_META = {
   카페: {
@@ -28,6 +28,13 @@ export const CATEGORY_META = {
     border: '#BCCBE2',
     dotClass: 'bg-[#2B4C7E]',
     kakaoCode: 'AT4',
+  },
+  문화: {
+    color: '#6B3FA0',
+    lightBg: '#F2ECF8',
+    border: '#D4C2E8',
+    dotClass: 'bg-[#6B3FA0]',
+    kakaoCode: 'CT1',
   },
   기타: {
     color: '#5A626A',
@@ -73,12 +80,26 @@ export function mapKakaoCategory(categoryGroupCode = '', categoryName = '') {
     return '음식점';
   }
   if (
+    categoryGroupCode === 'CT1' ||
+    name.includes('문화') ||
+    name.includes('공연') ||
+    name.includes('전시') ||
+    name.includes('미술관') ||
+    name.includes('박물관') ||
+    name.includes('극장') ||
+    name.includes('영화') ||
+    name.includes('아트센터') ||
+    name.includes('콘서트') ||
+    name.includes('관람')
+  ) {
+    return '문화';
+  }
+  if (
     categoryGroupCode === 'AT4' ||
     name.includes('관광') ||
     name.includes('공원') ||
     name.includes('해수욕장') ||
     name.includes('명소') ||
-    name.includes('박물관') ||
     name.includes('유적')
   ) {
     return '관광지';

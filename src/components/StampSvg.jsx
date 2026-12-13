@@ -37,6 +37,15 @@ function CategoryGlyph({ category, color }) {
       </g>
     );
   }
+  if (category === '문화') {
+    return (
+      <g stroke={color} strokeWidth="2.1" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M47 35h34v6a3 3 0 0 0 0 6v6H47v-6a3 3 0 0 0 0-6v-6Z" />
+        <line x1="57" y1="35" x2="57" y2="53" strokeDasharray="2.5 2.5" />
+        <circle cx="69" cy="44" r="3.2" />
+      </g>
+    );
+  }
   // 기타
   return (
     <g stroke={color} strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
@@ -162,6 +171,26 @@ export default function StampSvg({ place, size = 140, className = '', useRotatio
               fill="none"
               stroke={color}
               strokeWidth="1.4"
+            />
+          </>
+        )}
+
+        {category === '문화' && (
+          <>
+            <path
+              d="M22,14 H106 L116,24 V104 L106,114 H22 L12,104 V24 Z"
+              fill={meta.lightBg}
+              fillOpacity="0.45"
+              stroke={color}
+              strokeWidth="3.2"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M26,20 H102 L110,28 V100 L102,108 H26 L18,100 V28 Z"
+              fill="none"
+              stroke={color}
+              strokeWidth="1.3"
+              strokeDasharray="4 2.5"
             />
           </>
         )}

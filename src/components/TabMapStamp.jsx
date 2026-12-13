@@ -16,7 +16,7 @@ import {
 import { saveLocalKakaoKey } from '../services/storage';
 import { CATEGORY_META, mapKakaoCategory } from '../utils/placeUtils';
 
-const NEARBY_FILTERS = ['전체', '카페', '사찰', '음식점', '관광지'];
+const NEARBY_FILTERS = ['전체', '카페', '사찰', '음식점', '관광지', '문화'];
 
 // 기본 중심 좌표 (부산 해운대/기장 방면)
 const DEFAULT_CENTER = { lat: 35.1631, lng: 129.1635 };
@@ -100,23 +100,32 @@ export default function TabMapStamp({
       try {
         let collected = [];
         if (filterCat === '전체') {
-          const [cafes, foods, tours, temples] = await Promise.all([
+          const [cafes, foods, tours, cultures, temples] = await Promise.all([
             searchKakaoCategory(kakao, 'CE7', lat, lng, 2500),
             searchKakaoCategory(kakao, 'FD6', lat, lng, 2500),
             searchKakaoCategory(kakao, 'AT4', lat, lng, 3500),
+            searchKakaoCategory(kakao, 'CT1', lat, lng, 4000),
             searchKakaoKeyword(kakao, '사찰', {
               location: new kakao.maps.LatLng(lat, lng),
               radius: 4000,
               sort: kakao.maps.services.SortBy.DISTANCE,
             }),
           ]);
-          collected = [...cafes.slice(0, 6), ...temples.slice(0, 4), ...foods.slice(0, 6), ...tours.slice(0, 5)];
+          collected = [
+            ...cafes.slice(0, 5),
+            ...temples.slice(0, 3),
+            ...foods.slice(0, 5),
+            ...tours.slice(0, 4),
+            ...cultures.slice(0, 4),
+          ];
         } else if (filterCat === '카페') {
           collected = await searchKakaoCategory(kakao, 'CE7', lat, lng, 3000);
         } else if (filterCat === '음식점') {
           collected = await searchKakaoCategory(kakao, 'FD6', lat, lng, 3000);
         } else if (filterCat === '관광지') {
           collected = await searchKakaoCategory(kakao, 'AT4', lat, lng, 5000);
+        } else if (filterCat === '문화') {
+          collected = await searchKakaoCategory(kakao, 'CT1', lat, lng, 5000);
         } else if (filterCat === '사찰') {
           collected = await searchKakaoKeyword(kakao, '사찰', {
             location: new kakao.maps.LatLng(lat, lng),
