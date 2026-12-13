@@ -34,6 +34,7 @@ export default function PlaceDetailModal({
   const [newVisitMemo, setNewVisitMemo] = useState('');
   const [editingMemoId, setEditingMemoId] = useState(null);
   const [editingMemoText, setEditingMemoText] = useState('');
+  const [confirmDeleteVisitId, setConfirmDeleteVisitId] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -47,6 +48,7 @@ export default function PlaceDetailModal({
     setNewVisitDate(todayISO());
     setNewVisitMemo('');
     setEditingMemoId(null);
+    setConfirmDeleteVisitId(null);
     setConfirmDelete(false);
   }, [place]);
 
@@ -372,14 +374,36 @@ export default function PlaceDetailModal({
                         </button>
                       )}
                       {visits.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteVisit(v.id)}
-                          className="p-1.5 rounded-lg text-[#A63A3A] hover:bg-[#F8E8E8]"
-                          aria-label="방문 기록 삭제"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        confirmDeleteVisitId === v.id ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteVisitId(null)}
+                              className="px-2 py-1 rounded-lg bg-[#EFE9E0] text-[11px] font-bold text-[#57504B]"
+                            >
+                              취소
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                handleDeleteVisit(v.id);
+                                setConfirmDeleteVisitId(null);
+                              }}
+                              className="px-2 py-1 rounded-lg bg-[#A63A3A] text-white text-[11px] font-bold"
+                            >
+                              삭제
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteVisitId(v.id)}
+                            className="p-1.5 rounded-lg text-[#A63A3A] hover:bg-[#F8E8E8]"
+                            aria-label="방문 기록 삭제"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )
                       )}
                     </div>
                   </div>

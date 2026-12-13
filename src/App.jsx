@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Map as MapIcon, BookOpen, CalendarDays, BarChart3, Cloud, Settings } from 'lucide-react';
+import { Map as MapIcon, BookOpen, CalendarDays, BarChart3, Cloud, Settings, Search } from 'lucide-react';
 import TabMapStamp from './components/TabMapStamp';
 import TabStampbook from './components/TabStampbook';
 import TabCalendar from './components/TabCalendar';
@@ -8,6 +8,7 @@ import StampBottomSheet from './components/StampBottomSheet';
 import StampThumpOverlay from './components/StampThumpOverlay';
 import PlaceDetailModal from './components/PlaceDetailModal';
 import SettingsModal from './components/SettingsModal';
+import SearchModal from './components/SearchModal';
 import {
   getEffectiveKakaoKey,
   loadFontScale,
@@ -59,6 +60,7 @@ export default function App() {
   });
   const [detailPlaceId, setDetailPlaceId] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [stampThumpEvent, setStampThumpEvent] = useState(null);
 
   // Map id -> place for O(1) lookup
@@ -91,6 +93,10 @@ export default function App() {
         setSettingsOpen(false);
         return 'closed';
       }
+      if (searchOpen) {
+        setSearchOpen(false);
+        return 'closed';
+      }
       if (detailPlaceId) {
         setDetailPlaceId(null);
         return 'closed';
@@ -104,7 +110,7 @@ export default function App() {
     return () => {
       delete window.__lifestampCloseModal;
     };
-  }, [stampThumpEvent, settingsOpen, detailPlaceId, sheetState.isOpen]);
+  }, [stampThumpEvent, settingsOpen, searchOpen, detailPlaceId, sheetState.isOpen]);
 
   // Firebase Auth & Firestore Realtime Sync
   useEffect(() => {
@@ -300,6 +306,14 @@ export default function App() {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
+            onClick={() => setSearchOpen(true)}
+            className="p-2.5 rounded-full bg-white border border-[#E5DDD1] text-[#57504B] active:scale-95"
+            aria-label="다녀온 곳 검색"
+          >
+            <Search size={18} />
+          </button>
+          <button
+            type="button"
             onClick={() => setSettingsOpen(true)}
             className="relative p-2.5 rounded-full bg-white border border-[#E5DDD1] text-[#57504B] active:scale-95"
             aria-label="클라우드 동기화"
@@ -422,6 +436,17 @@ export default function App() {
         onKakaoKeySaved={(k) => setKakaoKey(k)}
         fontScale={fontScale}
         onChangeFontScale={(id) => setFontScale(id)}
+      />
+
+      {/* Global Search Modal */}
+      <SearchModal
+        isOpen={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        places={places}
+        onSelectPlace={(p) => {
+          setSearchOpen(false);
+          setDetailPlaceId(p.id);
+        }}
       />
 
       {/* Stamp Thump Animation Overlay */}

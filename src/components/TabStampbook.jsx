@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Star, MapPin, Calendar, ListFilter } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Star, MapPin, Calendar, ListFilter, ChevronDown, ChevronUp } from 'lucide-react';
 import StampSvg from './StampSvg';
 import {
   CATEGORIES,
@@ -14,6 +14,13 @@ export default function TabStampbook({ places, onOpenPlaceDetail }) {
   const [catFilter, setCatFilter] = useState('전체');
   const [regionFilter, setRegionFilter] = useState('전체');
   const [sortBy, setSortBy] = useState('latest'); // 'latest' | 'rating' | 'visits'
+  const [showAllStamps, setShowAllStamps] = useState(false);
+  const [listLimit, setListLimit] = useState(10);
+
+  useEffect(() => {
+    setShowAllStamps(false);
+    setListLimit(10);
+  }, [catFilter, regionFilter, sortBy]);
 
   const regionOptions = useMemo(() => {
     const set = new Set();
@@ -130,7 +137,7 @@ export default function TabStampbook({ places, onOpenPlaceDetail }) {
 
             <div className="paper-card rounded-3xl p-4 bg-[#FFFDF9] border-[#E5DDD1]">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 place-items-center">
-                {filteredPlaces.map((place) => {
+                {(showAllStamps ? filteredPlaces : filteredPlaces.slice(0, 9)).map((place) => {
                   const visitCount = place.visits?.length || 0;
                   return (
                     <button
@@ -149,6 +156,25 @@ export default function TabStampbook({ places, onOpenPlaceDetail }) {
                   );
                 })}
               </div>
+
+              {filteredPlaces.length > 9 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllStamps((v) => !v)}
+                  className="mt-4 w-full py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs font-extrabold text-[#7C4A2D] flex items-center justify-center gap-1"
+                >
+                  {showAllStamps ? (
+                    <>
+                      접기 <ChevronUp size={15} />
+                    </>
+                  ) : (
+                    <>
+                      전체 {filteredPlaces.length}개 스탬프 모두 보기 (+{filteredPlaces.length - 9})
+                      <ChevronDown size={15} />
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           </section>
 
@@ -164,7 +190,7 @@ export default function TabStampbook({ places, onOpenPlaceDetail }) {
             </div>
 
             <div className="space-y-2">
-              {filteredPlaces.map((place) => {
+              {filteredPlaces.slice(0, listLimit).map((place) => {
                 const meta = CATEGORY_META[place.category] || CATEGORY_META['기타'];
                 const latestDate = getLatestVisitDate(place);
                 const latestMemo = getLatestVisitMemo(place);
@@ -234,6 +260,17 @@ export default function TabStampbook({ places, onOpenPlaceDetail }) {
                   </button>
                 );
               })}
+
+              {filteredPlaces.length > listLimit && (
+                <button
+                  type="button"
+                  onClick={() => setListLimit((n) => n + 10)}
+                  className="w-full py-3 rounded-2xl bg-white border border-[#E5DDD1] text-xs font-extrabold text-[#2B2623] flex items-center justify-center gap-1 active:scale-[0.99]"
+                >
+                  목록 더보기 (남은 {filteredPlaces.length - listLimit}곳)
+                  <ChevronDown size={15} />
+                </button>
+              )}
             </div>
           </section>
         </>
