@@ -14,14 +14,17 @@ import {
   loadFontScale,
   loadLocalPlaces,
   loadSavedTags,
+  loadTheme,
   resetLocalToMockPlaces,
   saveAndApplyFontScale,
+  saveAndApplyTheme,
   saveLocalPlaces,
   saveSavedTags,
 } from './services/storage';
 import {
   deletePlaceCloud,
   saveUserTagsCloud,
+  saveUserThemeCloud,
   subscribeAuth,
   subscribeUserMeta,
   subscribeUserPlaces,
@@ -47,11 +50,16 @@ export default function App() {
   const [places, setPlaces] = useState(() => loadLocalPlaces());
   const [kakaoKey, setKakaoKey] = useState(() => getEffectiveKakaoKey());
   const [fontScale, setFontScale] = useState(() => loadFontScale());
+  const [theme, setTheme] = useState(() => loadTheme());
   const [availableTags, setAvailableTags] = useState(() => loadSavedTags());
 
   useEffect(() => {
     saveAndApplyFontScale(fontScale);
   }, [fontScale]);
+
+  useEffect(() => {
+    saveAndApplyTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     saveSavedTags(availableTags);
@@ -201,6 +209,9 @@ export default function App() {
     const unsubMeta = subscribeUserMeta(fbUser.uid, (meta) => {
       if (Array.isArray(meta?.tags) && meta.tags.length > 0) {
         setAvailableTags(meta.tags);
+      }
+      if (meta?.theme) {
+        setTheme(meta.theme);
       }
     });
     return () => {
@@ -527,6 +538,11 @@ export default function App() {
         onKakaoKeySaved={(k) => setKakaoKey(k)}
         fontScale={fontScale}
         onChangeFontScale={(id) => setFontScale(id)}
+        theme={theme}
+        onChangeTheme={(id) => {
+          setTheme(id);
+          if (fbUser) saveUserThemeCloud(fbUser.uid, id).catch(() => {});
+        }}
         availableTags={availableTags}
         onAddTag={handleRegisterTag}
         onDeleteTag={handleDeleteTag}

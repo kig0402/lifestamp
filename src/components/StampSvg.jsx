@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { CATEGORY_META, formatDotDate, getLatestVisitDate } from '../utils/placeUtils';
+import { getThemeById } from '../utils/themes';
 
 function CategoryGlyph({ category, color }) {
   if (category === '카페') {
@@ -54,11 +55,29 @@ function CategoryGlyph({ category, color }) {
   );
 }
 
-export default function StampSvg({ place, size = 140, className = '', useRotation = true }) {
+export default function StampSvg({
+  place,
+  size = 140,
+  className = '',
+  useRotation = true,
+  themeId,
+}) {
   const uid = useId().replace(/:/g, '');
   const filterId = `ink-rough-${uid}`;
   const category = place?.category || '기타';
-  const meta = CATEGORY_META[category] || CATEGORY_META['기타'];
+  const activeThemeId =
+    themeId ||
+    (typeof document !== 'undefined'
+      ? document.documentElement.getAttribute('data-theme')
+      : 'paper') ||
+    'paper';
+  const theme = getThemeById(activeThemeId);
+  const themeCat = theme.stampPalette[category] || theme.stampPalette['기타'];
+  const fallbackMeta = CATEGORY_META[category] || CATEGORY_META['기타'];
+  const meta = {
+    color: themeCat?.color || fallbackMeta.color,
+    lightBg: themeCat?.bg || fallbackMeta.lightBg,
+  };
   const color = meta.color;
   const rotation = useRotation ? (place?.stampRotation ?? 0) : 0;
 
@@ -94,7 +113,7 @@ export default function StampSvg({ place, size = 140, className = '', useRotatio
         </filter>
       </defs>
 
-      <g filter={`url(#${filterId})`} opacity="0.92">
+      <g filter={`url(#${filterId})`} opacity={theme.stampStrokeOpacity || 0.92}>
         {/* Background tint */}
         {category === '카페' && (
           <>

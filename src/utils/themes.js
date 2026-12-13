@@ -1,0 +1,38 @@
+export const THEMES = [
+  {
+    id: 'paper',
+    name: '종이 수첩',
+    emoji: '☀️',
+    description: '따뜻한 미색 종이와 아날로그 잉크 도장',
+    stampPalette: {
+      카페: { color: '#7C4A2D', bg: '#F6ECE5' },
+      사찰: { color: '#3B5249', bg: '#E7EFEA' },
+      음식점: { color: '#A63A3A', bg: '#F8E8E8' },
+      관광지: { color: '#2B4C7E', bg: '#E8EEF7' },
+      문화: { color: '#6B3FA0', bg: '#F2ECF8' },
+      기타: { color: '#5A626A', bg: '#ECEEF0' },
+    },
+    stampBgOpacity: 0.45,
+    stampStrokeOpacity: 0.92,
+  },
+  {
+    id: 'dark',
+    name: '야간 다크',
+    emoji: '🌙',
+    description: '어두운 밤하늘에 선명하게 빛나는 메탈릭 도장',
+    stampPalette: {
+      카페: { color: '#E8A87C', bg: '#3A281E' },
+      사찰: { color: '#7CC49E', bg: '#1D3228' },
+      음식점: { color: '#F08A8A', bg: '#3B1F22' },
+      관광지: { color: '#7BAEF0', bg: '#1C2B42' },
+      문화: { color: '#C29DF5', bg: '#2D2140' },
+      기타: { color: '#B4BCC4', bg: '#282B2E' },
+    },
+    stampBgOpacity: 0.55,
+    stampStrokeOpacity: 0.96,
+  },
+];
+
+export function getThemeById(themeId) {
+  return THEMES.find((t) => t.id === themeId) || THEMES[0];
+}

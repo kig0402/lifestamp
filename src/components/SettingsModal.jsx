@@ -11,7 +11,9 @@ import {
   Type,
   Tag,
   Plus,
+  Palette,
 } from 'lucide-react';
+import { THEMES } from '../utils/themes';
 import {
   FONT_SCALE_OPTIONS,
   getEnvKakaoKey,
@@ -38,6 +40,8 @@ export default function SettingsModal({
   onKakaoKeySaved,
   fontScale,
   onChangeFontScale,
+  theme = 'paper',
+  onChangeTheme,
   availableTags = [],
   onAddTag,
   onDeleteTag,
@@ -278,6 +282,47 @@ export default function SettingsModal({
                 )}
               </>
             )}
+          </section>
+
+          {/* Theme Selector */}
+          <section className="paper-card rounded-2xl p-4 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <Palette size={18} className="text-[#6B3FA0]" />
+              <h4 className="text-sm font-extrabold text-[#2B2623]">
+                화면 · 스탬프 테마
+              </h4>
+            </div>
+            <p className="text-xs text-[#78716C]">
+              선택한 테마에 맞춰 앱 배경과 스탬프 도장 디자인이 함께 바뀝니다.
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {THEMES.map((t) => {
+                const active = theme === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => onChangeTheme(t.id)}
+                    className={`p-3 rounded-xl border text-left transition-all ${
+                      active
+                        ? 'bg-[#7C4A2D] text-white border-[#7C4A2D] shadow-sm'
+                        : 'bg-[#FAF8F5] text-[#2B2623] border-[#E5DDD1]'
+                    }`}
+                  >
+                    <div className="text-xs font-extrabold">
+                      {t.emoji} {t.name}
+                    </div>
+                    <div
+                      className={`mt-0.5 text-[10px] leading-snug ${
+                        active ? 'text-white/85' : 'text-[#78716C]'
+                      }`}
+                    >
+                      {t.description}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </section>
 
           {/* Font Size */}

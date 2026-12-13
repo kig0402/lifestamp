@@ -6,6 +6,32 @@ const LS_INIT_KEY = 'lifestamp_initialized_v1';
 const LS_KAKAO_KEY = 'lifestamp_kakao_key_v1';
 const LS_FONT_SCALE_KEY = 'lifestamp_font_scale_v1';
 const LS_TAGS_KEY = 'lifestamp_tags_v1';
+const LS_THEME_KEY = 'lifestamp_theme_v1';
+
+export function loadTheme() {
+  try {
+    return localStorage.getItem(LS_THEME_KEY) || 'paper';
+  } catch {
+    return 'paper';
+  }
+}
+
+export function saveAndApplyTheme(themeId) {
+  const clean = themeId || 'paper';
+  try {
+    localStorage.setItem(LS_THEME_KEY, clean);
+  } catch {
+    // ignore
+  }
+  if (typeof document !== 'undefined') {
+    document.documentElement.setAttribute('data-theme', clean);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', clean === 'dark' ? '#141312' : '#FAF8F5');
+    }
+  }
+  return clean;
+}
 
 export function loadSavedTags() {
   try {
