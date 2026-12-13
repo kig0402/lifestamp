@@ -250,7 +250,10 @@ export default function App() {
     memo,
   }) => {
     const rawId = String(kakaoPlace.id || '');
-    const placeId = rawId.startsWith('kakao_') ? rawId : `kakao_${rawId}`;
+    const placeId =
+      rawId.startsWith('kakao_') || rawId.startsWith('custom_')
+        ? rawId
+        : `kakao_${rawId}`;
     const existing = placesMap.get(placeId) || placesMap.get(rawId);
 
     const newVisit = {

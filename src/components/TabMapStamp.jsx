@@ -224,7 +224,8 @@ export default function TabMapStamp({
 
   const runKeywordSearch = useCallback(
     async (sortType = searchSort) => {
-      if (!searchQuery.trim() || !kakaoRef.current) return;
+      const q = searchQuery.trim();
+      if (!q || !kakaoRef.current) return;
       const kakao = kakaoRef.current;
       setSearching(true);
       try {
@@ -239,7 +240,27 @@ export default function TabMapStamp({
                 maxPages: 3,
                 sort: kakao.maps.services.SortBy.ACCURACY,
               };
-        const list = await searchKakaoKeyword(kakao, searchQuery, opts);
+        let list = await searchKakaoKeyword(kakao, q, opts);
+
+        // 1차 거리순 검색 결과가 없으면 전국 정확도순으로 자동 재검색
+        if (list.length === 0 && sortType === 'distance') {
+          list = await searchKakaoKeyword(kakao, q, {
+            maxPages: 3,
+            sort: kakao.maps.services.SortBy.ACCURACY,
+          });
+        }
+
+        // 2차 다중 단어(예: "샤브온당 울산대점")로 못 찾으면 첫 키워드("샤브온당")로 재검색
+        if (list.length === 0 && q.includes(' ')) {
+          const firstWord = q.split(/\s+/)[0];
+          if (firstWord.length >= 2) {
+            list = await searchKakaoKeyword(kakao, firstWord, {
+              maxPages: 3,
+              sort: kakao.maps.services.SortBy.ACCURACY,
+            });
+          }
+        }
+
         setResults(list);
         renderMarkers(list);
       } finally {
@@ -450,11 +471,46 @@ export default function TabMapStamp({
         </div>
 
         {results.length === 0 && !searching && sdkState === 'ready' && (
-          <div className="paper-card rounded-2xl p-6 text-center text-xs text-[#78716C]">
-            {mode === 'search'
-              ? '상호명이나 지역을 검색해 과거에 다녀온 곳도 스탬프로 남겨보세요.'
-              : '주변 검색 결과가 없습니다. 다른 카테고리를 선택해 보세요.'}
+          <div className="paper-card rounded-2xl p-6 text-center space-y-3">
+            <p className="text-xs text-[#78716C]">
+              {mode === 'search'
+                ? '검색 결과가 없습니다. 띄어쓰기를 줄이거나 아래 버튼으로 직접 등록할 수 있어요.'
+                : '주변 검색 결과가 없습니다. 다른 카테고리를 선택해 보세요.'}
+            </p>
+            {mode === 'search' && searchQuery.trim() && (
+              <button
+                type="button"
+                onClick={() =>
+                  onSelectPlace({
+                    id: `custom_${Date.now()}`,
+                    place_name: searchQuery.trim(),
+                    address_name: '',
+                    _isCustom: true,
+                  })
+                }
+                className="px-4 py-2.5 rounded-xl bg-[#7C4A2D] text-white text-xs font-extrabold"
+              >
+                “{searchQuery.trim()}” 직접 스탬프 등록하기
+              </button>
+            )}
           </div>
+        )}
+
+        {mode === 'search' && results.length > 0 && searchQuery.trim() && (
+          <button
+            type="button"
+            onClick={() =>
+              onSelectPlace({
+                id: `custom_${Date.now()}`,
+                place_name: searchQuery.trim(),
+                address_name: '',
+                _isCustom: true,
+              })
+            }
+            className="w-full py-2.5 rounded-xl bg-[#FAF8F5] border border-dashed border-[#C7BBAE] text-xs font-bold text-[#7C4A2D]"
+          >
+            + 찾는 장소가 목록에 없나요? “{searchQuery.trim()}” 직접 등록하기
+          </button>
         )}
 
         <div className="space-y-2">

@@ -27,9 +27,19 @@ export default function StampBottomSheet({
   const [tags, setTags] = useState([]);
   const [customTag, setCustomTag] = useState('');
   const [memo, setMemo] = useState('');
+  const [customName, setCustomName] = useState('');
+  const [customAddress, setCustomAddress] = useState('');
 
   useEffect(() => {
     if (!isOpen || !kakaoPlace) return;
+
+    setCustomName(kakaoPlace.place_name || kakaoPlace.name || '');
+    setCustomAddress(
+      kakaoPlace.road_address_name ||
+        kakaoPlace.address_name ||
+        kakaoPlace.address ||
+        ''
+    );
 
     if (existingPlace) {
       setCategory(existingPlace.category || '기타');
@@ -53,9 +63,13 @@ export default function StampBottomSheet({
 
   if (!isOpen || !kakaoPlace) return null;
 
-  const address =
-    kakaoPlace.road_address_name || kakaoPlace.address_name || kakaoPlace.address || '';
-  const { region1, region2 } = parseRegion(kakaoPlace.address_name || address);
+  const isCustomPlace = Boolean(kakaoPlace._isCustom);
+  const address = isCustomPlace
+    ? customAddress
+    : kakaoPlace.road_address_name || kakaoPlace.address_name || kakaoPlace.address || '';
+  const { region1, region2 } = parseRegion(
+    isCustomPlace ? customAddress : kakaoPlace.address_name || address
+  );
   const nextVisitNumber = (existingPlace?.visits?.length || 0) + 1;
   const meta = CATEGORY_META[category] || CATEGORY_META['기타'];
 
@@ -79,8 +93,16 @@ export default function StampBottomSheet({
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const finalPlace = isCustomPlace
+      ? {
+          ...kakaoPlace,
+          place_name: customName.trim() || kakaoPlace.place_name,
+          address_name: customAddress.trim() || '직접 입력',
+          road_address_name: customAddress.trim(),
+        }
+      : kakaoPlace;
     onConfirm({
-      kakaoPlace,
+      kakaoPlace: finalPlace,
       category,
       visitDate,
       rating,
@@ -114,7 +136,9 @@ export default function StampBottomSheet({
                 </span>
               )}
               <h3 className="text-xl font-extrabold text-[#2B2623] truncate">
-                {kakaoPlace.place_name || kakaoPlace.name}
+                {isCustomPlace
+                  ? customName || '새 장소 직접 등록'
+                  : kakaoPlace.place_name || kakaoPlace.name}
               </h3>
               <div className="mt-1 flex items-center gap-1.5 flex-wrap text-xs text-[#78716C]">
                 <span className="inline-flex items-center gap-0.5 font-semibold text-[#57504B]">
@@ -122,7 +146,7 @@ export default function StampBottomSheet({
                   {region1} {region2}
                 </span>
                 <span>·</span>
-                <span className="truncate">{address}</span>
+                <span className="truncate">{address || '주소 입력 가능'}</span>
               </div>
             </div>
             <button
@@ -134,6 +158,36 @@ export default function StampBottomSheet({
               <X size={20} />
             </button>
           </div>
+
+          {isCustomPlace && (
+            <div className="space-y-2 p-3 rounded-2xl bg-white border border-[#EAE2D6]">
+              <div>
+                <label className="block text-[11px] font-bold text-[#78716C] mb-1">
+                  상호명
+                </label>
+                <input
+                  type="text"
+                  value={customName}
+                  onChange={(e) => setCustomName(e.target.value)}
+                  placeholder="예: 샤브온당 울산대점"
+                  className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs font-bold"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#78716C] mb-1">
+                  지역/주소 (예: 울산 남구 무거동)
+                </label>
+                <input
+                  type="text"
+                  value={customAddress}
+                  onChange={(e) => setCustomAddress(e.target.value)}
+                  placeholder="시/도 시/군/구 순으로 입력하면 지역이 자동 분류됩니다"
+                  className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Category Selector */}
           <div>
