@@ -6,10 +6,10 @@
     android:background="@drawable/widget_bg"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingLeft="14dp"
-    android:paddingTop="10dp"
-    android:paddingRight="12dp"
-    android:paddingBottom="10dp">
+    android:paddingLeft="16dp"
+    android:paddingTop="12dp"
+    android:paddingRight="14dp"
+    android:paddingBottom="12dp">
 
     <!-- Left: Today's Stamp Summary (Tap to open app) -->
     <LinearLayout
@@ -27,8 +27,8 @@
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:contentDescription="@string/widget_label"
                 android:src="@mipmap/ic_launcher" />
 
@@ -41,7 +41,7 @@
                 android:maxLines="1"
                 android:text="오늘의 스탬프"
                 android:textColor="#2B2623"
-                android:textSize="13sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -50,13 +50,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="6dp"
                 android:background="@drawable/widget_badge_bg"
-                android:paddingLeft="6dp"
+                android:paddingLeft="8dp"
                 android:paddingTop="2dp"
-                android:paddingRight="6dp"
+                android:paddingRight="8dp"
                 android:paddingBottom="2dp"
                 android:text="0건"
                 android:textColor="#7C4A2D"
-                android:textSize="11sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -64,29 +64,43 @@
             android:id="@+id/widget_today_places"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="5dp"
             android:ellipsize="end"
-            android:maxLines="1"
+            android:maxLines="2"
             android:text="오늘 아직 찍은 스탬프가 없어요"
-            android:textColor="#78716C"
-            android:textSize="11.5sp" />
+            android:textColor="#57504B"
+            android:textSize="13.5sp" />
     </LinearLayout>
 
-    <!-- Right: Stamp Action Button -->
-    <TextView
+    <!-- Right: Stamp Action Button with Icon -->
+    <LinearLayout
         android:id="@+id/widget_stamp_btn"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:background="@drawable/widget_btn_bg"
         android:gravity="center"
+        android:minHeight="48dp"
+        android:orientation="horizontal"
         android:paddingLeft="12dp"
-        android:paddingTop="9dp"
-        android:paddingRight="12dp"
-        android:paddingBottom="9dp"
-        android:singleLine="true"
-        android:text="+ 스탬프 찍기"
-        android:textColor="#FFFFFF"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+        android:paddingTop="12dp"
+        android:paddingRight="13dp"
+        android:paddingBottom="12dp">
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:contentDescription="스탬프 찍기"
+            android:src="@drawable/ic_widget_stamp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
+            android:singleLine="true"
+            android:text="스탬프 찍기"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
 </LinearLayout>
