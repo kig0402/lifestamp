@@ -39,6 +39,7 @@ import {
   createVisitId,
   parseRegion,
   randomStampRotation,
+  todayISO,
 } from './utils/placeUtils';
 
 const TABS = [
@@ -49,7 +50,15 @@ const TABS = [
 ];
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('book');
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const param = new URLSearchParams(window.location.search).get('tab');
+      if (param && ['map', 'book', 'calendar', 'stats'].includes(param)) {
+        return param;
+      }
+    }
+    return 'book';
+  });
   const [places, setPlaces] = useState(() => loadLocalPlaces());
   const [kakaoKey, setKakaoKey] = useState(() => getEffectiveKakaoKey());
   const [fontScale, setFontScale] = useState(() => loadFontScale());
@@ -141,6 +150,67 @@ export default function App() {
   useEffect(() => {
     saveLocalPlaces(places);
   }, [places]);
+
+  // Sync today's stamp summary to Android Home Screen Widget
+  useEffect(() => {
+    const syncWidget = () => {
+      if (typeof window === 'undefined' || !window.LifeStampAndroid?.syncWidgetSummary) {
+        return;
+      }
+      const today = todayISO();
+      const todayPlaces = [];
+      let todayCount = 0;
+      let totalCount = 0;
+
+      places.forEach((p) => {
+        const visits = p.visits || [];
+        totalCount += visits.length;
+        visits.forEach((v) => {
+          if (v.date === today) {
+            todayCount += 1;
+            if (p.name && !todayPlaces.includes(p.name)) {
+              todayPlaces.push(p.name);
+            }
+          }
+        });
+      });
+
+      try {
+        window.LifeStampAndroid.syncWidgetSummary(
+          JSON.stringify({
+            date: today,
+            todayCount,
+            todayPlaces: todayPlaces.slice(0, 5),
+            totalCount,
+          })
+        );
+      } catch {
+        // ignore
+      }
+    };
+
+    syncWidget();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncWidget();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [places]);
+
+  // Android Widget deep-link tab switcher
+  useEffect(() => {
+    window.__lifestampOpenTab = (tabId) => {
+      if (['map', 'book', 'calendar', 'stats'].includes(tabId)) {
+        setActiveTab(tabId);
+        setSettingsMode(null);
+        setSearchOpen(false);
+        setDetailPlaceId(null);
+      }
+    };
+    return () => {
+      delete window.__lifestampOpenTab;
+    };
+  }, []);
 
   // Android Back Button modal handler
   useEffect(() => {

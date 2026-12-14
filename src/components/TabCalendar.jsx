@@ -62,7 +62,7 @@ export default function TabCalendar({
 
   // Seamless non-bouncy horizontal swipe state
   const [dragOffsetX, setDragOffsetX] = useState(0);
-  const [trackPercent, setTrackPercent] = useState(-100);
+  const [trackPercent, setTrackPercent] = useState(0);
   const [animateTrack, setAnimateTrack] = useState(false);
   const touchRef = useRef({
     active: false,
@@ -137,12 +137,12 @@ export default function TabCalendar({
     animatingRef.current = true;
     setAnimateTrack(true);
     setDragOffsetX(0);
-    setTrackPercent(delta > 0 ? -200 : 0);
+    setTrackPercent(delta > 0 ? -100 : 100);
 
     setTimeout(() => {
       setAnimateTrack(false);
       moveMonth(delta);
-      setTrackPercent(-100);
+      setTrackPercent(0);
       animatingRef.current = false;
     }, 220);
   };
@@ -201,7 +201,7 @@ export default function TabCalendar({
     } else {
       setAnimateTrack(true);
       setDragOffsetX(0);
-      setTrackPercent(-100);
+      setTrackPercent(0);
       setTimeout(() => setAnimateTrack(false), 200);
     }
   };
@@ -332,7 +332,7 @@ export default function TabCalendar({
         onTouchCancel={handleTouchEnd}
       >
         <div
-          className="flex w-full will-change-transform"
+          className="relative w-full will-change-transform"
           style={{
             transform: `translate3d(calc(${trackPercent}% + ${dragOffsetX}px), 0, 0)`,
             transition: animateTrack
@@ -340,11 +340,18 @@ export default function TabCalendar({
               : 'none',
           }}
         >
-          {panels.map(({ year, month }) => {
+          {panels.map(({ year, month }, panelIdx) => {
+            const panelPosClass =
+              panelIdx === 0
+                ? 'absolute top-0 left-0 w-full -translate-x-full'
+                : panelIdx === 2
+                ? 'absolute top-0 left-0 w-full translate-x-full'
+                : 'relative w-full';
+
             if (viewMode === 'calendar') {
               const cells = buildCalendarCells(year, month);
               return (
-                <div key={`cal-${year}-${month}`} className="w-full shrink-0">
+                <div key={`cal-${year}-${month}`} className={panelPosClass}>
                   <div className="paper-card rounded-3xl p-3.5">
                     <div className="grid grid-cols-7 text-center text-[11px] font-bold text-[#78716C] pb-2">
                       <span className="text-[#A63A3A]">일</span>
@@ -426,7 +433,7 @@ export default function TabCalendar({
             // Monthly List Panel
             const monthVisits = getMonthVisits(year, month);
             return (
-              <div key={`list-${year}-${month}`} className="w-full shrink-0 space-y-3">
+              <div key={`list-${year}-${month}`} className={`${panelPosClass} space-y-3`}>
                 <div className="flex items-center justify-between px-1">
                   <span className="text-xs font-bold text-[#78716C]">
                     {month}월 전체 방문 {monthVisits.length}건

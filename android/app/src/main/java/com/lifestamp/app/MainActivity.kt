@@ -195,10 +195,33 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        webView.loadUrl(appUrl)
+        val initialTab = intent?.getStringExtra("open_tab")
+        val initialUrl = if (initialTab in listOf("map", "book", "calendar", "stats")) {
+            "${appUrl}?tab=$initialTab"
+        } else {
+            appUrl
+        }
+        webView.loadUrl(initialUrl)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val tab = intent.getStringExtra("open_tab")
+        if (tab in listOf("map", "book", "calendar", "stats")) {
+            val js = "if (typeof window.__lifestampOpenTab === 'function') { window.__lifestampOpenTab('$tab'); }"
+            webView.evaluateJavascript(js, null)
+        }
     }
 
     inner class DownloadBridge {
+        @JavascriptInterface
+        fun syncWidgetSummary(jsonStr: String) {
+            runOnUiThread {
+                LifeStampWidgetProvider.saveAndRefresh(this@MainActivity, jsonStr)
+            }
+        }
+
         @JavascriptInterface
         fun reloadLatest() {
             runOnUiThread {
