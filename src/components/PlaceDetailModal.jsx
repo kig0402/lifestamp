@@ -428,10 +428,10 @@ export default function PlaceDetailModal({
             {/* Quick Add Visit */}
             <form onSubmit={handleAddVisit} className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE2D6] space-y-2">
               <div className="flex gap-2">
-                <div className="relative flex-1">
+                <div className="relative flex-1 min-w-0">
                   <Calendar
                     size={14}
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#78716C]"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#78716C] pointer-events-none"
                   />
                   <input
                     type="date"
@@ -443,7 +443,7 @@ export default function PlaceDetailModal({
                 </div>
                 <button
                   type="submit"
-                  className="px-3 py-2 rounded-lg bg-[#2B2623] text-white text-xs font-bold flex items-center gap-1 shrink-0"
+                  className="px-3 py-2 rounded-lg bg-[#2B2623] text-white text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0"
                 >
                   <Plus size={14} /> 방문 추가
                 </button>
