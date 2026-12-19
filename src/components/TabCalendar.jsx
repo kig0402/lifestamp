@@ -185,7 +185,7 @@ export default function TabCalendar({
 
     if (st.locked === 'h') {
       if (isAtCurrentMonth && dx < 0) {
-        setDragOffsetX(0);
+        setDragOffsetX(dx * 0.22);
       } else {
         setDragOffsetX(dx);
       }
@@ -208,9 +208,10 @@ export default function TabCalendar({
 
     if (Math.abs(dx) > 52 || velocity > 0.35) {
       if (dx < 0 && isAtCurrentMonth) {
-        setAnimateTrack(false);
+        setAnimateTrack(true);
         setDragOffsetX(0);
         setTrackPercent(0);
+        setTimeout(() => setAnimateTrack(false), 220);
         return;
       }
       triggerSlide(dx < 0 ? 1 : -1);
@@ -218,7 +219,7 @@ export default function TabCalendar({
       setAnimateTrack(true);
       setDragOffsetX(0);
       setTrackPercent(0);
-      setTimeout(() => setAnimateTrack(false), 200);
+      setTimeout(() => setAnimateTrack(false), 220);
     }
   };
 
@@ -353,7 +354,7 @@ export default function TabCalendar({
           style={{
             transform: `translate3d(calc(${trackPercent}% + ${dragOffsetX}px), 0, 0)`,
             transition: animateTrack
-              ? 'transform 220ms cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+              ? 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)'
               : 'none',
           }}
         >
