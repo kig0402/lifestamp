@@ -501,8 +501,6 @@ export default function TabStats({ places, todaySignal = 0, onOpenPlaceDetail })
                     key={`stats-panel-${periodType}-${range.startIso}`}
                     className={panelPosClass}
                   >
-                    </div>
-
                     {/* Category-Separated Most-Visited Places */}
                     {visibleCats.length === 0 ? (
                       <div className="py-6 text-center text-xs text-[#78716C]">
