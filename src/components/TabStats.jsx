@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   MapPin,
@@ -156,11 +156,20 @@ function computePeriodStats(places, startIso, endIso) {
   };
 }
 
-export default function TabStats({ places, onOpenPlaceDetail }) {
+export default function TabStats({ places, todaySignal = 0, onOpenPlaceDetail }) {
   const todayStr = todayISO();
   const [periodType, setPeriodType] = useState('month'); // 'day' | 'week' | 'month' | 'year'
   const [refDate, setRefDate] = useState(() => parseIso(todayStr));
   const [selectedCat, setSelectedCat] = useState('전체');
+
+  useEffect(() => {
+    if (todaySignal > 0) {
+      setRefDate(parseIso(todayISO()));
+      setDragOffsetX(0);
+      setTrackPercent(0);
+      setAnimateTrack(false);
+    }
+  }, [todaySignal]);
 
   // Seamless swipe state
   const [dragOffsetX, setDragOffsetX] = useState(0);

@@ -98,6 +98,7 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [stampThumpEvent, setStampThumpEvent] = useState(null);
   const [calendarTodaySignal, setCalendarTodaySignal] = useState(0);
+  const [statsTodaySignal, setStatsTodaySignal] = useState(0);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 
   // Hide bottom tab bar when virtual keyboard opens on mobile
@@ -573,6 +574,7 @@ export default function App() {
         {activeTab === 'stats' && (
           <TabStats
             places={places}
+            todaySignal={statsTodaySignal}
             onOpenPlaceDetail={(p) => setDetailPlaceId(p.id)}
           />
         )}
@@ -591,6 +593,8 @@ export default function App() {
                 onClick={() => {
                   if (id === 'calendar' && activeTab === 'calendar') {
                     setCalendarTodaySignal((n) => n + 1);
+                  } else if (id === 'stats' && activeTab === 'stats') {
+                    setStatsTodaySignal((n) => n + 1);
                   } else {
                     setActiveTab(id);
                   }
