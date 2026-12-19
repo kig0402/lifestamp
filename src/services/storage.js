@@ -60,7 +60,7 @@ export function isSystemDarkMode(nativeOverride) {
 
 export function resolveEffectiveTheme(themeId, nativeOverride) {
   if (themeId === 'auto') {
-    return isSystemDarkMode(nativeOverride) ? 'dark' : 'paper';
+    return isSystemDarkMode(nativeOverride) ? 'dark' : 'white';
   }
   return themeId || 'paper';
 }
@@ -79,7 +79,7 @@ export function saveAndApplyTheme(themeId, nativeOverride) {
     if (metaTheme) {
       metaTheme.setAttribute(
         'content',
-        effective === 'dark' ? '#141312' : effective === 'white' ? '#FFFFFF' : '#FAF8F5'
+        effective === 'dark' ? '#0F141A' : effective === 'white' ? '#F4F6F9' : '#EFE6D5'
       );
     }
   }

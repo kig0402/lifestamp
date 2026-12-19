@@ -37,9 +37,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var rootContainer: FrameLayout
     private val appUrl = "https://kig0402.github.io/lifestamp/"
-    private val paperBg = Color.parseColor("#FAF8F5")
-    private val whiteBg = Color.parseColor("#FFFFFF")
-    private val darkBg = Color.parseColor("#141312")
+    private val paperBg = Color.parseColor("#EFE6D5")
+    private val whiteBg = Color.parseColor("#F4F6F9")
+    private val darkBg = Color.parseColor("#0F141A")
     private var currentThemeId = "paper"
 
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
