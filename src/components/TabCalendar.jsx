@@ -93,12 +93,13 @@ export default function TabCalendar({
 
   const prevYM = useMemo(() => shiftYearMonth(viewYear, viewMonth, -1), [viewYear, viewMonth]);
   const nextYM = useMemo(() => shiftYearMonth(viewYear, viewMonth, 1), [viewYear, viewMonth]);
-  const panels = useMemo(() => [prevYM, { year: viewYear, month: viewMonth }, nextYM], [
-    prevYM,
-    viewYear,
-    viewMonth,
-    nextYM,
-  ]);
+  const panels = useMemo(
+    () =>
+      isAtCurrentMonth
+        ? [prevYM, { year: viewYear, month: viewMonth }]
+        : [prevYM, { year: viewYear, month: viewMonth }, nextYM],
+    [prevYM, viewYear, viewMonth, nextYM, isAtCurrentMonth]
+  );
 
   const jumpToToday = () => {
     const nowIso = todayISO();
@@ -184,7 +185,7 @@ export default function TabCalendar({
 
     if (st.locked === 'h') {
       if (isAtCurrentMonth && dx < 0) {
-        setDragOffsetX(dx * 0.2);
+        setDragOffsetX(0);
       } else {
         setDragOffsetX(dx);
       }
@@ -207,10 +208,9 @@ export default function TabCalendar({
 
     if (Math.abs(dx) > 52 || velocity > 0.35) {
       if (dx < 0 && isAtCurrentMonth) {
-        setAnimateTrack(true);
+        setAnimateTrack(false);
         setDragOffsetX(0);
         setTrackPercent(-100);
-        setTimeout(() => setAnimateTrack(false), 200);
         return;
       }
       triggerSlide(dx < 0 ? 1 : -1);
