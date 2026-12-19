@@ -210,7 +210,7 @@ export default function TabCalendar({
       if (dx < 0 && isAtCurrentMonth) {
         setAnimateTrack(false);
         setDragOffsetX(0);
-        setTrackPercent(-100);
+        setTrackPercent(0);
         return;
       }
       triggerSlide(dx < 0 ? 1 : -1);
