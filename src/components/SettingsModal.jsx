@@ -565,18 +565,6 @@ export default function SettingsModal({
                 />
               </label>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                if (window.confirm('현재 데이터를 부산/울산/경주 샘플 데이터 6건으로 초기화할까요?')) {
-                  onResetMock();
-                  onClose();
-                }
-              }}
-              className="w-full py-2.5 rounded-xl bg-[#F8E8E8] border border-[#E4BFBF] text-xs font-bold text-[#A63A3A] flex items-center justify-center gap-1.5"
-            >
-              <RotateCcw size={14} /> 샘플 데이터로 초기화
-            </button>
           </section>
           </>
           )}
