@@ -632,69 +632,6 @@ export default function TabCalendar({
           </div>
         </div>
       )}
-
-      {/* Current Month Summary List (updates automatically on swipe!) */}
-      {viewMode === 'calendar' && (
-        <div className="paper-card rounded-3xl p-4 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h4 className="text-sm font-extrabold text-[#2B2623]">
-              {viewMonth}월 전체 다녀온 곳
-            </h4>
-            <span className="text-xs font-bold text-[#7C4A2D]">
-              총 {currentMonthVisits.length}건
-            </span>
-          </div>
-
-          {currentMonthVisits.length === 0 ? (
-            <p className="text-xs text-[#78716C] py-1">
-              {viewYear}년 {viewMonth}월에는 아직 다녀온 기록이 없어요.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {currentMonthVisits.map(({ place, visit, date }) => {
-                const meta =
-                  CATEGORY_META[place.category] || CATEGORY_META['기타'];
-                return (
-                  <button
-                    key={`month-sum-${visit.id}`}
-                    type="button"
-                    onClick={() => onOpenPlaceDetail(place)}
-                    className="w-full text-left p-3 rounded-2xl bg-[#FAF8F5] border border-[#EAE2D6] flex items-start gap-2.5 active:scale-[0.99]"
-                  >
-                    <div
-                      className="w-2 h-2 rounded-full mt-1.5 shrink-0"
-                      style={{ backgroundColor: meta.color }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span
-                            className="px-1.5 py-0.5 rounded text-[10px] font-extrabold whitespace-nowrap shrink-0"
-                            style={{ backgroundColor: meta.lightBg, color: meta.color }}
-                          >
-                            {place.category}
-                          </span>
-                          <span className="text-xs font-extrabold text-[#2B2623] truncate">
-                            {place.name}
-                          </span>
-                        </div>
-                        <span className="text-[11px] font-semibold text-[#78716C] shrink-0">
-                          {date.slice(5).replace('-', '.')}
-                        </span>
-                      </div>
-                      {visit.memo && (
-                        <p className="mt-1 text-[11px] text-[#57504B] line-clamp-1">
-                          {visit.memo}
-                        </p>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }

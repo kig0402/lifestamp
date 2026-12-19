@@ -225,6 +225,11 @@ export default function TabStats({ places, todaySignal = 0, onOpenPlaceDetail })
     [periodType, refDate, todayStr]
   );
 
+  const currentPeriodStats = useMemo(
+    () => computePeriodStats(places, currentRange.startIso, currentRange.endIso),
+    [places, currentRange.startIso, currentRange.endIso]
+  );
+
   const prevDate = useMemo(
     () => shiftDateByPeriod(periodType, refDate, -1),
     [periodType, refDate]
@@ -410,89 +415,92 @@ export default function TabStats({ places, todaySignal = 0, onOpenPlaceDetail })
           </button>
         </div>
 
-        {/* Swipeable Period Report Viewport */}
-        <div
-          className="overflow-hidden touch-pan-y rounded-3xl"
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-          onTouchCancel={handleTouchEnd}
-        >
-          <div
-            className="relative w-full will-change-transform"
-            style={{
-              transform: `translate3d(calc(${trackPercent}% + ${dragOffsetX}px), 0, 0)`,
-              transition: animateTrack
-                ? 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)'
-                : 'none',
-            }}
-          >
-            {panels.map((panelDate, panelIdx) => {
-              const panelPosClass =
-                panelIdx === 0
-                  ? 'absolute top-0 left-0 w-full -translate-x-full'
-                  : panelIdx === 2
-                  ? 'absolute top-0 left-0 w-full translate-x-full'
-                  : 'relative w-full';
+        {/* Fixed Summary & Category Filter Card + Swipeable List Below */}
+        <div className="paper-card rounded-3xl p-4 space-y-3.5">
+          {/* Period Summary Row (Fixed, only counts update) */}
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#F2ECE3]">
+            <span className="text-xs font-extrabold text-[#78716C]">
+              기간 내 방문 현황
+            </span>
+            <span className="text-xs font-extrabold text-[#7C4A2D] tabular-nums">
+              총 {currentPeriodStats.totalVisits}회 · {currentPeriodStats.uniquePlaces}곳
+            </span>
+          </div>
 
-              const range = getPeriodRange(periodType, panelDate, todayStr);
-              const pStats = computePeriodStats(
-                places,
-                range.startIso,
-                range.endIso
-              );
-
-              const targetCats =
-                selectedCat === '전체' ? CATEGORIES : [selectedCat];
-              const visibleCats = targetCats.filter(
-                (cat) => (pStats.byCategory[cat]?.length || 0) > 0
-              );
-
+          {/* Category Tag Filter Pills (Fixed, only counts update) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {['전체', ...CATEGORIES].map((cat) => {
+              const active = selectedCat === cat;
+              const meta = CATEGORY_META[cat];
+              const cnt =
+                cat === '전체'
+                  ? currentPeriodStats.totalVisits
+                  : currentPeriodStats.catVisitCounts[cat] || 0;
               return (
-                <div
-                  key={`stats-panel-${periodType}-${range.startIso}`}
-                  className={panelPosClass}
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCat(cat)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 border transition-colors whitespace-nowrap ${
+                    active
+                      ? 'text-white border-transparent'
+                      : 'bg-[#FAF8F5] text-[#57504B] border-[#E5DDD1]'
+                  }`}
+                  style={
+                    active
+                      ? { backgroundColor: meta ? meta.color : '#2B2623' }
+                      : undefined
+                  }
                 >
-                  <div className="paper-card rounded-3xl p-4 space-y-3.5">
-                    {/* Period Summary Row */}
-                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#F2ECE3]">
-                      <span className="text-xs font-extrabold text-[#78716C]">
-                        기간 내 방문 현황
-                      </span>
-                      <span className="text-xs font-extrabold text-[#7C4A2D] tabular-nums">
-                        총 {pStats.totalVisits}회 · {pStats.uniquePlaces}곳
-                      </span>
-                    </div>
+                  {cat} {cnt > 0 ? `(${cnt})` : ''}
+                </button>
+              );
+            })}
+          </div>
 
-                    {/* Category Tag Filter Pills */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                      {['전체', ...CATEGORIES].map((cat) => {
-                        const active = selectedCat === cat;
-                        const meta = CATEGORY_META[cat];
-                        const cnt =
-                          cat === '전체'
-                            ? pStats.totalVisits
-                            : pStats.catVisitCounts[cat] || 0;
-                        return (
-                          <button
-                            key={cat}
-                            type="button"
-                            onClick={() => setSelectedCat(cat)}
-                            className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 border transition-colors whitespace-nowrap ${
-                              active
-                                ? 'text-white border-transparent'
-                                : 'bg-[#FAF8F5] text-[#57504B] border-[#E5DDD1]'
-                            }`}
-                            style={
-                              active
-                                ? { backgroundColor: meta ? meta.color : '#2B2623' }
-                                : undefined
-                            }
-                          >
-                            {cat} {cnt > 0 ? `(${cnt})` : ''}
-                          </button>
-                        );
-                      })}
+          {/* Swipeable History List ONLY */}
+          <div
+            className="overflow-hidden touch-pan-y"
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchEnd}
+          >
+            <div
+              className="relative w-full will-change-transform"
+              style={{
+                transform: `translate3d(calc(${trackPercent}% + ${dragOffsetX}px), 0, 0)`,
+                transition: animateTrack
+                  ? 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)'
+                  : 'none',
+              }}
+            >
+              {panels.map((panelDate, panelIdx) => {
+                const panelPosClass =
+                  panelIdx === 0
+                    ? 'absolute top-0 left-0 w-full -translate-x-full'
+                    : panelIdx === 2
+                    ? 'absolute top-0 left-0 w-full translate-x-full'
+                    : 'relative w-full';
+
+                const range = getPeriodRange(periodType, panelDate, todayStr);
+                const pStats = computePeriodStats(
+                  places,
+                  range.startIso,
+                  range.endIso
+                );
+
+                const targetCats =
+                  selectedCat === '전체' ? CATEGORIES : [selectedCat];
+                const visibleCats = targetCats.filter(
+                  (cat) => (pStats.byCategory[cat]?.length || 0) > 0
+                );
+
+                return (
+                  <div
+                    key={`stats-panel-${periodType}-${range.startIso}`}
+                    className={panelPosClass}
+                  >
                     </div>
 
                     {/* Category-Separated Most-Visited Places */}
@@ -567,9 +575,9 @@ export default function TabStats({ places, todaySignal = 0, onOpenPlaceDetail })
                       </div>
                     )}
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
