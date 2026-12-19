@@ -502,36 +502,18 @@ export default function PlaceDetailModal({
                         </button>
                       )}
                       {visits.length > 1 && (
-                        confirmDeleteVisitId === v.id ? (
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteVisitId(null)}
-                              className="px-2 py-1 rounded-lg bg-[#EFE9E0] text-[11px] font-bold text-[#57504B]"
-                            >
-                              취소
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                handleDeleteVisit(v.id);
-                                setConfirmDeleteVisitId(null);
-                              }}
-                              className="px-2 py-1 rounded-lg bg-[#A63A3A] text-white text-[11px] font-bold"
-                            >
-                              삭제
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteVisitId(v.id)}
-                            className="p-1.5 rounded-lg text-[#A63A3A] hover:bg-[#F8E8E8]"
-                            aria-label="방문 기록 삭제"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        )
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm(`${formatKoreanDate(v.date)} 방문 기록을 삭제하시겠습니까?`)) {
+                              handleDeleteVisit(v.id);
+                            }
+                          }}
+                          className="p-1.5 rounded-lg text-[#A63A3A] hover:bg-[#F8E8E8]"
+                          aria-label="방문 기록 삭제"
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       )}
                     </div>
                   </div>
@@ -563,32 +545,21 @@ export default function PlaceDetailModal({
 
           {/* Delete Place */}
           <div className="pt-2">
-            {!confirmDelete ? (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="w-full py-3 rounded-xl border border-[#E4BFBF] text-[#A63A3A] text-xs font-bold flex items-center justify-center gap-1.5"
-              >
-                <Trash2 size={14} />이 장소 스탬프 삭제하기
-              </button>
-            ) : (
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(false)}
-                  className="flex-1 py-3 rounded-xl bg-[#EFE9E0] text-xs font-bold text-[#57504B]"
-                >
-                  취소
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDeletePlace(place.id)}
-                  className="flex-1 py-3 rounded-xl bg-[#A63A3A] text-white text-xs font-bold"
-                >
-                  정말 삭제합니다
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    `"${place.name}" 장소 스탬프와 모든 방문 이력(${visits.length}회)을 삭제하시겠습니까?`
+                  )
+                ) {
+                  onDeletePlace(place.id);
+                }
+              }}
+              className="w-full py-3 rounded-xl border border-[#E4BFBF] text-[#A63A3A] text-xs font-bold flex items-center justify-center gap-1.5"
+            >
+              <Trash2 size={14} />이 장소 스탬프 삭제하기
+            </button>
           </div>
         </div>
       </div>

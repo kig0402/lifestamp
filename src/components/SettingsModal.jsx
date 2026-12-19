@@ -439,7 +439,11 @@ export default function SettingsModal({
                     </div>
                     <button
                       type="button"
-                      onClick={() => onDeleteReminder(r.id)}
+                      onClick={() => {
+                        if (window.confirm(`${r.time} 스탬프 알림을 삭제하시겠습니까?`)) {
+                          onDeleteReminder(r.id);
+                        }
+                      }}
                       className="p-1.5 rounded-lg text-[#A63A3A] shrink-0"
                       aria-label="알림 삭제"
                     >
@@ -495,7 +499,11 @@ export default function SettingsModal({
               </div>
               <button
                 type="button"
-                onClick={onResetTags}
+                onClick={() => {
+                  if (window.confirm('태그 목록을 기본 태그로 복원하시겠습니까?')) {
+                    onResetTags();
+                  }
+                }}
                 className="text-[11px] font-bold text-[#78716C] underline"
               >
                 기본 태그 복원
@@ -509,7 +517,11 @@ export default function SettingsModal({
                 <button
                   key={tag}
                   type="button"
-                  onClick={() => onDeleteTag(tag)}
+                  onClick={() => {
+                    if (window.confirm(`"#${tag}" 태그를 삭제하시겠습니까?`)) {
+                      onDeleteTag(tag);
+                    }
+                  }}
                   className="px-3 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E5DDD1] text-xs font-semibold text-[#2B2623] active:scale-95 flex items-center gap-1"
                   title="누르면 태그 삭제"
                 >
