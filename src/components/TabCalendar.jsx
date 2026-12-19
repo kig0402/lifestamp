@@ -49,8 +49,12 @@ export default function TabCalendar({
   onSelectPlaceForDate,
 }) {
   const today = todayISO();
-  const [viewYear, setViewYear] = useState(() => Number(today.slice(0, 4)));
-  const [viewMonth, setViewMonth] = useState(() => Number(today.slice(5, 7))); // 1~12
+  const currentYear = Number(today.slice(0, 4));
+  const currentMonth = Number(today.slice(5, 7));
+  const [viewYear, setViewYear] = useState(currentYear);
+  const [viewMonth, setViewMonth] = useState(currentMonth); // 1~12
+  const isAtCurrentMonth =
+    viewYear > currentYear || (viewYear === currentYear && viewMonth >= currentMonth);
   const [viewMode, setViewMode] = useState('calendar'); // 'calendar' | 'list'
   const [selectedDate, setSelectedDate] = useState(today);
   const [listOrder, setListOrder] = useState('desc'); // 'desc' | 'asc'
@@ -134,6 +138,7 @@ export default function TabCalendar({
 
   const triggerSlide = (delta) => {
     if (animatingRef.current) return;
+    if (delta > 0 && isAtCurrentMonth) return;
     animatingRef.current = true;
     setAnimateTrack(true);
     setDragOffsetX(0);
@@ -178,7 +183,11 @@ export default function TabCalendar({
     }
 
     if (st.locked === 'h') {
-      setDragOffsetX(dx);
+      if (isAtCurrentMonth && dx < 0) {
+        setDragOffsetX(dx * 0.2);
+      } else {
+        setDragOffsetX(dx);
+      }
     }
   };
 
@@ -197,6 +206,13 @@ export default function TabCalendar({
     const velocity = Math.abs(dx) / dt;
 
     if (Math.abs(dx) > 52 || velocity > 0.35) {
+      if (dx < 0 && isAtCurrentMonth) {
+        setAnimateTrack(true);
+        setDragOffsetX(0);
+        setTrackPercent(-100);
+        setTimeout(() => setAnimateTrack(false), 200);
+        return;
+      }
       triggerSlide(dx < 0 ? 1 : -1);
     } else {
       setAnimateTrack(true);
@@ -283,8 +299,9 @@ export default function TabCalendar({
           </span>
           <button
             type="button"
+            disabled={isAtCurrentMonth}
             onClick={() => triggerSlide(1)}
-            className="p-1.5 rounded-xl bg-white border border-[#E5DDD1] text-[#2B2623] active:scale-95"
+            className="p-1.5 rounded-xl bg-white border border-[#E5DDD1] text-[#2B2623] active:scale-95 disabled:opacity-35"
             aria-label="다음 달"
           >
             <ChevronRight size={16} />
