@@ -47,8 +47,27 @@ export const THEMES = [
     stampBgOpacity: 0.55,
     stampStrokeOpacity: 0.96,
   },
+  {
+    id: 'auto',
+    name: '시스템',
+    emoji: '🌓',
+    description: '스마트폰 주간·야간 설정에 맞춰 자동 전환',
+    stampPalette: {
+      카페: { color: '#7C4A2D', bg: '#F6ECE5' },
+      사찰: { color: '#3B5249', bg: '#E7EFEA' },
+      음식점: { color: '#A63A3A', bg: '#F8E8E8' },
+      관광지: { color: '#2B4C7E', bg: '#E8EEF7' },
+      문화: { color: '#6B3FA0', bg: '#F2ECF8' },
+      기타: { color: '#5A626A', bg: '#ECEEF0' },
+    },
+    stampBgOpacity: 0.45,
+    stampStrokeOpacity: 0.92,
+  },
 ];
 
 export function getThemeById(themeId) {
+  if (themeId === 'auto') {
+    return THEMES.find((t) => t.id === 'paper') || THEMES[0];
+  }
   return THEMES.find((t) => t.id === themeId) || THEMES[0];
 }

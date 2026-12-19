@@ -43,6 +43,7 @@ export default function SettingsModal({
   fontScale,
   onChangeFontScale,
   theme = 'paper',
+  resolvedTheme,
   onChangeTheme,
   availableTags = [],
   onAddTag,
@@ -222,7 +223,7 @@ export default function SettingsModal({
             {user ? (
               <div
                 className={`p-3 rounded-xl border space-y-2.5 ${
-                  theme === 'dark'
+                  (resolvedTheme || theme) === 'dark'
                     ? 'bg-[#1C2B42] border-[#2E4568]'
                     : 'bg-[#E8EEF7] border-[#BCCBE2]'
                 }`}
@@ -231,14 +232,14 @@ export default function SettingsModal({
                   <div className="min-w-0">
                     <p
                       className={`text-xs font-extrabold truncate ${
-                        theme === 'dark' ? 'text-[#7BAEF0]' : 'text-[#2B4C7E]'
+                        (resolvedTheme || theme) === 'dark' ? 'text-[#7BAEF0]' : 'text-[#2B4C7E]'
                       }`}
                     >
                       {user.email}
                     </p>
                     <p
                       className={`text-[11px] ${
-                        theme === 'dark' ? 'text-[#B8CCE8]' : 'text-[#4A628A]'
+                        (resolvedTheme || theme) === 'dark' ? 'text-[#B8CCE8]' : 'text-[#4A628A]'
                       }`}
                     >
                       {syncStatus}
@@ -356,7 +357,7 @@ export default function SettingsModal({
             <p className="text-xs text-[#78716C]">
               선택한 테마에 맞춰 앱 배경과 스탬프 도장 디자인이 함께 바뀝니다.
             </p>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
               {THEMES.map((t) => {
                 const active = theme === t.id;
                 return (

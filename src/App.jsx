@@ -63,6 +63,9 @@ export default function App() {
   const [kakaoKey, setKakaoKey] = useState(() => getEffectiveKakaoKey());
   const [fontScale, setFontScale] = useState(() => loadFontScale());
   const [theme, setTheme] = useState(() => loadTheme());
+  const [effectiveTheme, setEffectiveTheme] = useState(() =>
+    saveAndApplyTheme(loadTheme())
+  );
   const [availableTags, setAvailableTags] = useState(() => loadSavedTags());
   const [reminders, setReminders] = useState(() => loadReminders());
 
@@ -71,7 +74,34 @@ export default function App() {
   }, [fontScale]);
 
   useEffect(() => {
-    saveAndApplyTheme(theme);
+    setEffectiveTheme(saveAndApplyTheme(theme));
+  }, [theme]);
+
+  useEffect(() => {
+    const handleSystemTheme = (nativeDark) => {
+      if (theme === 'auto') {
+        setEffectiveTheme(saveAndApplyTheme('auto', nativeDark));
+      }
+    };
+
+    window.__onNativeThemeChange = (isDark) => {
+      handleSystemTheme(Boolean(isDark));
+    };
+
+    const mql = window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null;
+    const onMqlChange = (e) => handleSystemTheme(e.matches);
+    if (mql?.addEventListener) {
+      mql.addEventListener('change', onMqlChange);
+    }
+
+    return () => {
+      delete window.__onNativeThemeChange;
+      if (mql?.removeEventListener) {
+        mql.removeEventListener('change', onMqlChange);
+      }
+    };
   }, [theme]);
 
   useEffect(() => {
@@ -512,10 +542,10 @@ export default function App() {
               size={18}
               className={
                 fbUser
-                  ? theme === 'dark'
+                  ? effectiveTheme === 'dark'
                     ? 'text-[#7BAEF0]'
                     : 'text-[#2B4C7E]'
-                  : theme === 'dark'
+                  : effectiveTheme === 'dark'
                   ? 'text-[#D2C9BE]'
                   : 'text-[#78716C]'
               }
@@ -523,7 +553,7 @@ export default function App() {
             <span
               className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${
                 fbUser
-                  ? theme === 'dark'
+                  ? effectiveTheme === 'dark'
                     ? 'bg-[#7CC49E]'
                     : 'bg-[#3B5249]'
                   : 'bg-[#D6CEC2]'
@@ -601,10 +631,10 @@ export default function App() {
                 }}
                 className={`flex flex-col items-center justify-center py-2 rounded-2xl transition-colors active:scale-95 ${
                   active
-                    ? theme === 'dark'
+                    ? effectiveTheme === 'dark'
                       ? 'text-[#E8A87C] bg-[#3A281E]'
                       : 'text-[#7C4A2D] bg-[#F6ECE5]/80'
-                    : theme === 'dark'
+                    : effectiveTheme === 'dark'
                     ? 'text-[#A89F95]'
                     : 'text-[#78716C]'
                 }`}
@@ -663,6 +693,7 @@ export default function App() {
         fontScale={fontScale}
         onChangeFontScale={(id) => setFontScale(id)}
         theme={theme}
+        resolvedTheme={effectiveTheme}
         onChangeTheme={(id) => {
           setTheme(id);
           if (fbUser) saveUserThemeCloud(fbUser.uid, id).catch(() => {});
