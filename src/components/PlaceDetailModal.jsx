@@ -198,11 +198,11 @@ export default function PlaceDetailModal({
 
         <div className="p-5 space-y-5">
           {/* Stamp & Address Card */}
-          <div className="paper-card rounded-2xl p-4 flex items-center gap-4">
+          <div className="paper-card rounded-2xl p-4 flex items-center gap-3.5">
             <div className="shrink-0">
               <StampSvg
                 place={{ ...place, category, visits }}
-                size={112}
+                size={96}
               />
             </div>
             <div className="min-w-0 flex-1 space-y-2">
@@ -245,8 +245,11 @@ export default function PlaceDetailModal({
                 </form>
               ) : (
                 <div>
-                  <div className="flex items-start justify-between gap-1.5">
-                    <p className="text-lg font-extrabold text-[#2B2623] leading-tight">
+                  <div className="flex items-start justify-between gap-1.5 min-w-0">
+                    <p
+                      className="text-base font-extrabold text-[#2B2623] leading-snug min-w-0 flex-1 break-words"
+                      style={{ overflowWrap: 'anywhere' }}
+                    >
                       {place.name}
                     </p>
                     <button
@@ -259,9 +262,12 @@ export default function PlaceDetailModal({
                       <Pencil size={13} />
                     </button>
                   </div>
-                  <p className="mt-1 text-xs text-[#78716C] flex items-start gap-1">
+                  <p
+                    className="mt-1 text-xs text-[#78716C] flex items-start gap-1 min-w-0 break-words"
+                    style={{ overflowWrap: 'anywhere' }}
+                  >
                     <MapPin size={13} className="shrink-0 mt-0.5" />
-                    <span>{place.address || '주소 미입력'}</span>
+                    <span className="min-w-0 flex-1">{place.address || '주소 미입력'}</span>
                   </p>
                 </div>
               )}
@@ -274,7 +280,7 @@ export default function PlaceDetailModal({
                     href={place.placeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FEE500] text-[#191919] text-xs font-extrabold shadow-sm active:scale-95"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FEE500] text-[#191919] text-xs font-extrabold shadow-sm active:scale-95 whitespace-nowrap"
                   >
                     카카오맵에서 보기
                     <ExternalLink size={12} />
