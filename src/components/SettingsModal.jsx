@@ -211,6 +211,30 @@ export default function SettingsModal({
             </button>
           )}
 
+          {mode === 'all' && (
+            <a
+              href="https://github.com/kig0402/lifestamp/releases/download/latest-apk/lifestamp.apk"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-3 px-4 rounded-2xl paper-card flex items-center justify-between active:scale-[0.99] transition-transform"
+            >
+              <div className="flex items-center gap-2.5 text-left">
+                <Download size={18} className="text-[#2B4C7E] shrink-0" />
+                <div>
+                  <p className="text-sm font-extrabold text-[#2B2623]">
+                    최신 APK 다운로드
+                  </p>
+                  <p className="text-[11px] text-[#78716C]">
+                    안드로이드 앱 최신 설치 파일을 내려받습니다
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-xl bg-[#F3EFE8] text-xs font-bold text-[#2B2623] whitespace-nowrap shrink-0">
+                다운로드
+              </span>
+            </a>
+          )}
+
           {/* Firebase Cloud Sync */}
           <section className="paper-card rounded-2xl p-4 space-y-3">
             <div className="flex items-center gap-2">
