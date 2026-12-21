@@ -467,8 +467,8 @@ class StayMonitorService : Service() {
             return
         }
 
-        // Still within stay radius
-        val dwellMs = cfg.dwellMinutes * 60_000L
+        // Still within stay radius (allow 30s timer tolerance so 10-min poll triggers on 2nd check)
+        val dwellMs = (cfg.dwellMinutes * 60_000L - 30_000L).coerceAtLeast(60_000L)
         if (!notifiedForCurrentAnchor && (now - anchorStartMs) >= dwellMs) {
             notifiedForCurrentAnchor = true
             ioExecutor.execute {
@@ -606,7 +606,7 @@ class StayMonitorService : Service() {
         private const val CHANNEL_BG_ID = "lifestamp_stay_monitor_bg"
         private const val CHANNEL_POPUP_ID = "lifestamp_stay_alert_popup"
         private const val NOTIF_ID_FOREGROUND = 2001
-        private const val POLL_INTERVAL_NORMAL_MS = 3L * 60L * 1000L // 3 minutes
+        private const val POLL_INTERVAL_NORMAL_MS = 10L * 60L * 1000L // 10 minutes
         private const val POLL_INTERVAL_EXCLUDED_MS = 20L * 60L * 1000L // 20 minutes (Home/Work)
         private const val QUIET_START_HOUR = 23 // 23:00
         private const val QUIET_END_HOUR = 6    // 06:00
