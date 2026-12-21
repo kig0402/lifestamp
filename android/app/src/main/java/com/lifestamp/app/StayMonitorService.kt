@@ -25,6 +25,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -230,12 +231,45 @@ class StayMonitorService : Service() {
     private var anchorLng: Double? = null
     private var anchorStartMs: Long = 0L
     private var notifiedForCurrentAnchor: Boolean = false
+    private var currentPollIntervalMs: Long = POLL_INTERVAL_NORMAL_MS
 
-    private val pollRunnable = object : Runnable {
-        override fun run() {
-            checkLocationOnce()
-            handler.postDelayed(this, POLL_INTERVAL_MS)
+    private val pollRunnable = Runnable {
+        runMonitorCycle()
+    }
+
+    private fun scheduleNextPoll(delayMs: Long) {
+        handler.removeCallbacks(pollRunnable)
+        handler.postDelayed(pollRunnable, delayMs)
+    }
+
+    private fun millisUntilQuietHoursEnd(): Long? {
+        val now = Calendar.getInstance()
+        val hour = now.get(Calendar.HOUR_OF_DAY)
+        if (hour < QUIET_START_HOUR && hour >= QUIET_END_HOUR) {
+            return null // Active daytime (06:00 ~ 22:59)
         }
+        val nextWake = Calendar.getInstance().apply {
+            if (hour >= QUIET_START_HOUR) {
+                add(Calendar.DAY_OF_YEAR, 1)
+            }
+            set(Calendar.HOUR_OF_DAY, QUIET_END_HOUR)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 5)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return (nextWake.timeInMillis - now.timeInMillis).coerceAtLeast(60_000L)
+    }
+
+    private fun runMonitorCycle() {
+        val quietWaitMs = millisUntilQuietHoursEnd()
+        if (quietWaitMs != null) {
+            // Night pause (23:00 ~ 06:00): skip GPS/network lookup completely until 06:00
+            resetAnchor()
+            currentPollIntervalMs = POLL_INTERVAL_NORMAL_MS
+            scheduleNextPoll(quietWaitMs)
+            return
+        }
+        checkLocationOnce()
     }
 
     override fun onCreate() {
@@ -349,7 +383,11 @@ class StayMonitorService : Service() {
             try {
                 lm.getCurrentLocation(provider, null, mainExecutor) { loc ->
                     val target = loc ?: getBestLastKnownLocation(lm)
-                    if (target != null) processLocation(target)
+                    if (target != null) {
+                        processLocation(target)
+                    } else {
+                        scheduleNextPoll(currentPollIntervalMs)
+                    }
                 }
                 return
             } catch (_: Exception) {
@@ -359,6 +397,8 @@ class StayMonitorService : Service() {
         val fallback = getBestLastKnownLocation(lm)
         if (fallback != null) {
             processLocation(fallback)
+        } else {
+            scheduleNextPoll(currentPollIntervalMs)
         }
     }
 
@@ -389,14 +429,19 @@ class StayMonitorService : Service() {
         val lat = location.latitude
         val lng = location.longitude
 
-        // 1. Excluded Zone Check (Home / Work / Custom)
+        // 1. Excluded Zone Check (Home / Work / Custom) -> relax polling to 20 minutes
         for (zone in cfg.excludedZones) {
             val dist = distanceMeters(lat, lng, zone.lat, zone.lng)
             if (dist <= zone.radiusMeters) {
                 resetAnchor()
+                currentPollIntervalMs = POLL_INTERVAL_EXCLUDED_MS
+                scheduleNextPoll(currentPollIntervalMs)
                 return
             }
         }
+
+        // Outside excluded zones -> normal 3-minute polling
+        currentPollIntervalMs = POLL_INTERVAL_NORMAL_MS
 
         val now = System.currentTimeMillis()
         val aLat = anchorLat
@@ -407,6 +452,7 @@ class StayMonitorService : Service() {
             anchorLng = lng
             anchorStartMs = now
             notifiedForCurrentAnchor = false
+            scheduleNextPoll(currentPollIntervalMs)
             return
         }
 
@@ -417,6 +463,7 @@ class StayMonitorService : Service() {
             anchorLng = lng
             anchorStartMs = now
             notifiedForCurrentAnchor = false
+            scheduleNextPoll(currentPollIntervalMs)
             return
         }
 
@@ -428,6 +475,8 @@ class StayMonitorService : Service() {
                 lookupAndNotifyIfMatched(cfg, lat, lng)
             }
         }
+
+        scheduleNextPoll(currentPollIntervalMs)
     }
 
     private fun resetAnchor() {
@@ -557,7 +606,10 @@ class StayMonitorService : Service() {
         private const val CHANNEL_BG_ID = "lifestamp_stay_monitor_bg"
         private const val CHANNEL_POPUP_ID = "lifestamp_stay_alert_popup"
         private const val NOTIF_ID_FOREGROUND = 2001
-        private const val POLL_INTERVAL_MS = 3L * 60L * 1000L // 3 minutes
+        private const val POLL_INTERVAL_NORMAL_MS = 3L * 60L * 1000L // 3 minutes
+        private const val POLL_INTERVAL_EXCLUDED_MS = 20L * 60L * 1000L // 20 minutes (Home/Work)
+        private const val QUIET_START_HOUR = 23 // 23:00
+        private const val QUIET_END_HOUR = 6    // 06:00
         private const val STAY_RADIUS_METERS = 70f
         private const val PLACE_MATCH_RADIUS_METERS = 60
     }

@@ -653,7 +653,7 @@ export default function SettingsModal({
             <p className="text-xs text-[#78716C] leading-relaxed">
               선택한 카테고리 장소에 일정 시간 이상 머무르면 &ldquo;스탬프를 찍을까요?&rdquo; 팝업 알림을 띄워 드려요.
               <span className="block mt-0.5 text-[11px] text-[#7C4A2D] font-semibold">
-                · 같은 장소 6시간 중복 방지 · 오늘 이미 찍은 곳 자동 제외 (안드로이드 앱 전용)
+                · 집·회사 제외구역 20분 절전 · 23시~06시 자동 일시정지 · 6시간 중복 방지
               </span>
             </p>
 
