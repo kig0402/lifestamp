@@ -6,11 +6,14 @@ import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.location.Location
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import org.json.JSONObject
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
@@ -57,6 +60,29 @@ class MainActivity : AppCompatActivity() {
 
     private val notifPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
+
+    private val bgLocationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
+            StayAlertStore.restartServiceIfEnabled(this)
+        }
+
+    private val stayPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
+            if (StayAlertStore.hasLocationPermission(this)) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                    ContextCompat.checkSelfPermission(
+                        this,
+                        Manifest.permission.ACCESS_BACKGROUND_LOCATION
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    bgLocationPermissionLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                } else {
+                    StayAlertStore.restartServiceIfEnabled(this)
+                }
+            }
+        }
+
+    private var pendingStampPlaceJson: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -159,6 +185,15 @@ class MainActivity : AppCompatActivity() {
                     }
                     return true
                 }
+
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    val pending = pendingStampPlaceJson
+                    if (!pending.isNullOrBlank()) {
+                        pendingStampPlaceJson = null
+                        deliverStampPlaceToWeb(pending)
+                    }
+                }
             }
         }
 
@@ -195,6 +230,7 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        pendingStampPlaceJson = intent?.getStringExtra("open_stamp_place")
         val initialTab = intent?.getStringExtra("open_tab")
         val initialUrl = if (initialTab in listOf("map", "book", "calendar", "stats")) {
             "${appUrl}?tab=$initialTab"
@@ -202,11 +238,25 @@ class MainActivity : AppCompatActivity() {
             appUrl
         }
         webView.loadUrl(initialUrl)
+        StayAlertStore.restartServiceIfEnabled(this)
+    }
+
+    private fun deliverStampPlaceToWeb(placeJson: String) {
+        val quoted = JSONObject.quote(placeJson)
+        val js = "if (typeof window.__lifestampOpenStampPlace === 'function') { window.__lifestampOpenStampPlace($quoted); }"
+        webView.postDelayed({
+            webView.evaluateJavascript(js, null)
+        }, 250)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        val stampPlace = intent.getStringExtra("open_stamp_place")
+        if (!stampPlace.isNullOrBlank()) {
+            deliverStampPlaceToWeb(stampPlace)
+            return
+        }
         val tab = intent.getStringExtra("open_tab")
         if (tab in listOf("map", "book", "calendar", "stats")) {
             val js = "if (typeof window.__lifestampOpenTab === 'function') { window.__lifestampOpenTab('$tab'); }"
@@ -219,6 +269,53 @@ class MainActivity : AppCompatActivity() {
         fun syncWidgetSummary(jsonStr: String) {
             runOnUiThread {
                 LifeStampWidgetProvider.saveAndRefresh(this@MainActivity, jsonStr)
+                StayAlertStore.saveTodayStampedFromSummary(this@MainActivity, jsonStr)
+            }
+        }
+
+        @JavascriptInterface
+        fun syncStayAlertConfig(jsonStr: String) {
+            runOnUiThread {
+                StayAlertStore.saveConfigAndSyncService(this@MainActivity, jsonStr)
+            }
+        }
+
+        @JavascriptInterface
+        fun requestStayAlertPermissions() {
+            runOnUiThread {
+                val perms = mutableListOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    perms.add(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                stayPermissionLauncher.launch(perms.toTypedArray())
+            }
+        }
+
+        @JavascriptInterface
+        @SuppressLint("MissingPermission")
+        fun getLastKnownLocationJson(): String {
+            if (!StayAlertStore.hasLocationPermission(this@MainActivity)) return "{}"
+            val lm = getSystemService(LOCATION_SERVICE) as LocationManager
+            val providers = listOf(
+                LocationManager.GPS_PROVIDER,
+                LocationManager.NETWORK_PROVIDER,
+                LocationManager.PASSIVE_PROVIDER
+            )
+            var best: Location? = null
+            for (p in providers) {
+                val l = try { lm.getLastKnownLocation(p) } catch (_: Exception) { null } ?: continue
+                if (best == null || l.time > best.time) best = l
+            }
+            return if (best != null) {
+                JSONObject().apply {
+                    put("lat", best.latitude)
+                    put("lng", best.longitude)
+                }.toString()
+            } else {
+                "{}"
             }
         }
 

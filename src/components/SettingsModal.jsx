@@ -14,9 +14,15 @@ import {
   Palette,
   Bell,
   Trash2,
+  MapPin,
+  Home,
+  Building2,
+  ShieldOff,
+  Loader2,
 } from 'lucide-react';
 import { THEMES } from '../utils/themes';
 import {
+  DEFAULT_STAY_ALERT,
   FONT_SCALE_OPTIONS,
   getEnvKakaoKey,
   getEffectiveKakaoKey,
@@ -51,10 +57,16 @@ export default function SettingsModal({
   reminders = [],
   onAddReminder,
   onDeleteReminder,
+  stayAlert = DEFAULT_STAY_ALERT,
+  onChangeStayAlert,
 }) {
   const [newTagInput, setNewTagInput] = useState('');
   const [remTime, setRemTime] = useState('21:00');
   const [remLabel, setRemLabel] = useState('');
+  const [restKeyInput, setRestKeyInput] = useState(() => stayAlert?.kakaoRestKey || '');
+  const [customZoneName, setCustomZoneName] = useState('');
+  const [zoneLoading, setZoneLoading] = useState(false);
+  const [zoneFeedback, setZoneFeedback] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -83,6 +95,110 @@ export default function SettingsModal({
   };
 
   if (!isOpen) return null;
+
+  const STAY_CATEGORIES = ['카페', '음식점', '관광지', '문화', '사찰'];
+  const DWELL_OPTIONS = [10, 15, 30];
+
+  const updateStay = (patch) => {
+    if (!onChangeStayAlert) return;
+    onChangeStayAlert((prev) => ({
+      ...DEFAULT_STAY_ALERT,
+      ...(prev || {}),
+      ...patch,
+    }));
+  };
+
+  const handleToggleStayEnabled = () => {
+    const nextEnabled = !stayAlert.enabled;
+    const effectiveRestKey = (restKeyInput || stayAlert.kakaoRestKey || '').trim();
+    if (nextEnabled && !effectiveRestKey) {
+      setZoneFeedback('먼저 아래에 카카오 REST API 키를 입력하고 저장해 주세요.');
+      return;
+    }
+    updateStay({
+      enabled: nextEnabled,
+      kakaoRestKey: effectiveRestKey,
+    });
+    if (nextEnabled) {
+      setZoneFeedback('자동 체류 알림이 켜졌습니다. 위치 권한을 "항상 허용"으로 설정해 주세요.');
+      if (window.LifeStampAndroid?.requestStayAlertPermissions) {
+        try {
+          window.LifeStampAndroid.requestStayAlertPermissions();
+        } catch {
+          // ignore
+        }
+      }
+    } else {
+      setZoneFeedback('자동 체류 알림이 꺼졌습니다.');
+    }
+  };
+
+  const handleToggleStayCategory = (cat) => {
+    const current = stayAlert.categories || STAY_CATEGORIES;
+    const next = current.includes(cat)
+      ? current.filter((c) => c !== cat)
+      : [...current, cat];
+    if (next.length === 0) return;
+    updateStay({ categories: next });
+  };
+
+  const getCurrentCoords = () =>
+    new Promise((resolve, reject) => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+          () => {
+            if (window.LifeStampAndroid?.getLastKnownLocationJson) {
+              try {
+                const raw = window.LifeStampAndroid.getLastKnownLocationJson();
+                const parsed = JSON.parse(raw || '{}');
+                if (parsed.lat && parsed.lng) {
+                  resolve({ lat: parsed.lat, lng: parsed.lng });
+                  return;
+                }
+              } catch {
+                // ignore
+              }
+            }
+            reject(new Error('현재 위치를 가져올 수 없어요. 위치 권한과 GPS를 확인해 주세요.'));
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+        );
+      } else {
+        reject(new Error('이 기기에서는 위치 정보를 지원하지 않아요.'));
+      }
+    });
+
+  const handleRegisterCurrentZone = async (labelName) => {
+    const name = String(labelName || '').trim();
+    if (!name) return;
+    setZoneLoading(true);
+    setZoneFeedback('');
+    try {
+      const { lat, lng } = await getCurrentCoords();
+      const prevZones = stayAlert.excludedZones || [];
+      const filtered = prevZones.filter((z) => z.name !== name);
+      const newZone = {
+        id: `zone_${Date.now()}`,
+        name,
+        lat: Number(lat.toFixed(6)),
+        lng: Number(lng.toFixed(6)),
+        radius: 150,
+      };
+      updateStay({ excludedZones: [...filtered, newZone] });
+      setCustomZoneName('');
+      setZoneFeedback(`'${name}'이(가) 현재 위치(반경 150m)로 제외 구역에 등록되었어요.`);
+    } catch (err) {
+      setZoneFeedback(err.message || '위치 확인에 실패했어요.');
+    } finally {
+      setZoneLoading(false);
+    }
+  };
+
+  const handleDeleteZone = (zoneId) => {
+    const next = (stayAlert.excludedZones || []).filter((z) => z.id !== zoneId);
+    updateStay({ excludedZones: next });
+  };
 
   const handleAuth = async (mode) => {
     if (!email.trim() || !password) {
@@ -481,6 +597,203 @@ export default function SettingsModal({
                 </button>
               </div>
             </form>
+          </section>
+
+          {/* Auto Stay Stamp Alert */}
+          <section className="paper-card rounded-2xl p-4 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <MapPin size={18} className="text-[#7C4A2D] shrink-0" />
+                <h4 className="text-sm font-extrabold text-[#2B2623] truncate">
+                  장소 체류 자동 알림
+                </h4>
+              </div>
+              <button
+                type="button"
+                onClick={handleToggleStayEnabled}
+                className={`px-3 py-1.5 rounded-full text-xs font-extrabold transition-colors shrink-0 ${
+                  stayAlert.enabled
+                    ? 'bg-[#7C4A2D] text-white'
+                    : 'bg-[#EFE9E0] text-[#78716C] border border-[#E2D9CC]'
+                }`}
+              >
+                {stayAlert.enabled ? '켜짐 ON' : '꺼짐 OFF'}
+              </button>
+            </div>
+
+            <p className="text-xs text-[#78716C] leading-relaxed">
+              선택한 카테고리 장소에 일정 시간 이상 머무르면 &ldquo;스탬프를 찍을까요?&rdquo; 팝업 알림을 띄워 드려요.
+              <span className="block mt-0.5 text-[11px] text-[#7C4A2D] font-semibold">
+                · 같은 장소 6시간 중복 방지 · 오늘 이미 찍은 곳 자동 제외 (안드로이드 앱 전용)
+              </span>
+            </p>
+
+            {/* Kakao REST API Key */}
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold text-[#57504B]">
+                카카오 REST API 키 (백그라운드 장소 판별용)
+              </label>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={restKeyInput}
+                  onChange={(e) => setRestKeyInput(e.target.value)}
+                  placeholder="카카오 개발자 센터 > 앱 키 > REST API 키"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs focus:outline-none focus:border-[#7C4A2D]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateStay({ kakaoRestKey: restKeyInput.trim() });
+                    setZoneFeedback('카카오 REST API 키가 저장되었어요.');
+                  }}
+                  className="px-3 py-2 rounded-xl bg-[#2B2623] text-white text-xs font-bold whitespace-nowrap shrink-0"
+                >
+                  저장
+                </button>
+              </div>
+            </div>
+
+            {/* Dwell Time */}
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold text-[#57504B]">
+                체류 기준 시간
+              </label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {DWELL_OPTIONS.map((min) => {
+                  const active = (stayAlert.dwellMinutes || 10) === min;
+                  return (
+                    <button
+                      key={min}
+                      type="button"
+                      onClick={() => updateStay({ dwellMinutes: min })}
+                      className={`py-2 rounded-xl text-xs font-extrabold border transition-colors ${
+                        active
+                          ? 'bg-[#7C4A2D] text-white border-[#7C4A2D]'
+                          : 'bg-[#FAF8F5] text-[#57504B] border-[#E5DDD1]'
+                      }`}
+                    >
+                      {min}분 이상
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Categories */}
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold text-[#57504B]">
+                알림 받을 카테고리
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {STAY_CATEGORIES.map((cat) => {
+                  const active = (stayAlert.categories || STAY_CATEGORIES).includes(cat);
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => handleToggleStayCategory(cat)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                        active
+                          ? 'bg-[#F6ECE5] text-[#7C4A2D] border-[#DEC5B4]'
+                          : 'bg-[#FAF8F5] text-[#A89F95] border-[#E5DDD1]'
+                      }`}
+                    >
+                      {active ? `✓ ${cat}` : cat}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Excluded Zones (Home / Work / Custom) */}
+            <div className="pt-2 border-t border-[#F0E9DE] space-y-2">
+              <div className="flex items-center gap-1.5">
+                <ShieldOff size={14} className="text-[#7C4A2D]" />
+                <span className="text-xs font-extrabold text-[#2B2623]">
+                  알림 제외 구역 (반경 150m)
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={zoneLoading}
+                  onClick={() => handleRegisterCurrentZone('집')}
+                  className="py-2 px-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs font-bold text-[#2B2623] flex items-center justify-center gap-1.5 active:scale-[0.98] disabled:opacity-50"
+                >
+                  {zoneLoading ? <Loader2 size={13} className="animate-spin" /> : <Home size={13} className="text-[#7C4A2D]" />}
+                  현재 위치를 &lsquo;집&rsquo;으로
+                </button>
+                <button
+                  type="button"
+                  disabled={zoneLoading}
+                  onClick={() => handleRegisterCurrentZone('회사')}
+                  className="py-2 px-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs font-bold text-[#2B2623] flex items-center justify-center gap-1.5 active:scale-[0.98] disabled:opacity-50"
+                >
+                  {zoneLoading ? <Loader2 size={13} className="animate-spin" /> : <Building2 size={13} className="text-[#2B4C7E]" />}
+                  현재 위치를 &lsquo;회사&rsquo;로
+                </button>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!customZoneName.trim() || zoneLoading) return;
+                  handleRegisterCurrentZone(customZoneName);
+                }}
+                className="flex gap-1.5"
+              >
+                <input
+                  type="text"
+                  value={customZoneName}
+                  onChange={(e) => setCustomZoneName(e.target.value)}
+                  placeholder="기타 제외 구역 이름 (예: 본가, 헬스장)"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E5DDD1] text-xs focus:outline-none focus:border-[#7C4A2D]"
+                />
+                <button
+                  type="submit"
+                  disabled={zoneLoading || !customZoneName.trim()}
+                  className="px-3 py-2 rounded-xl bg-[#7C4A2D] text-white text-xs font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
+                >
+                  현재위치 추가
+                </button>
+              </form>
+
+              {(stayAlert.excludedZones || []).length > 0 && (
+                <div className="space-y-1.5 pt-1">
+                  {(stayAlert.excludedZones || []).map((z) => (
+                    <div
+                      key={z.id}
+                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE2D6]"
+                    >
+                      <div className="min-w-0">
+                        <span className="text-xs font-extrabold text-[#2B2623]">
+                          {z.name}
+                        </span>
+                        <span className="ml-2 text-[11px] text-[#78716C]">
+                          반경 {z.radius || 150}m 제외
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteZone(z.id)}
+                        className="p-1.5 rounded-lg text-[#A63A3A] shrink-0"
+                        aria-label="제외 구역 삭제"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {zoneFeedback && (
+                <p className="text-[11px] font-semibold text-[#7C4A2D] bg-[#F6ECE5] px-3 py-2 rounded-xl">
+                  {zoneFeedback}
+                </p>
+              )}
+            </div>
           </section>
 
           {/* Tag Management */}

@@ -133,6 +133,7 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
             ReminderScheduler.rescheduleAll(context)
             LifeStampWidgetProvider.updateAllWidgets(context)
+            StayAlertStore.restartServiceIfEnabled(context)
         }
     }
 }

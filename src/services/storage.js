@@ -8,6 +8,55 @@ const LS_FONT_SCALE_KEY = 'lifestamp_font_scale_v1';
 const LS_TAGS_KEY = 'lifestamp_tags_v1';
 const LS_THEME_KEY = 'lifestamp_theme_v1';
 const LS_REMINDERS_KEY = 'lifestamp_reminders_v1';
+const LS_STAY_ALERT_KEY = 'lifestamp_stay_alert_v1';
+
+export const DEFAULT_STAY_ALERT = {
+  enabled: false,
+  dwellMinutes: 10,
+  categories: ['카페', '음식점', '관광지', '문화', '사찰'],
+  kakaoRestKey: '',
+  excludedZones: [],
+};
+
+export function loadStayAlertConfig() {
+  try {
+    const raw = localStorage.getItem(LS_STAY_ALERT_KEY);
+    if (!raw) return { ...DEFAULT_STAY_ALERT };
+    const parsed = JSON.parse(raw);
+    return {
+      ...DEFAULT_STAY_ALERT,
+      ...(parsed && typeof parsed === 'object' ? parsed : {}),
+      categories: Array.isArray(parsed?.categories)
+        ? parsed.categories
+        : DEFAULT_STAY_ALERT.categories,
+      excludedZones: Array.isArray(parsed?.excludedZones)
+        ? parsed.excludedZones
+        : [],
+    };
+  } catch {
+    return { ...DEFAULT_STAY_ALERT };
+  }
+}
+
+export function saveStayAlertConfig(config) {
+  const merged = {
+    ...DEFAULT_STAY_ALERT,
+    ...(config && typeof config === 'object' ? config : {}),
+  };
+  try {
+    localStorage.setItem(LS_STAY_ALERT_KEY, JSON.stringify(merged));
+  } catch {
+    // ignore
+  }
+  if (typeof window !== 'undefined' && window.LifeStampAndroid?.syncStayAlertConfig) {
+    try {
+      window.LifeStampAndroid.syncStayAlertConfig(JSON.stringify(merged));
+    } catch {
+      // ignore
+    }
+  }
+  return merged;
+}
 
 export function loadReminders() {
   try {

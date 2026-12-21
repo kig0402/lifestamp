@@ -15,6 +15,7 @@ import {
   loadLocalPlaces,
   loadReminders,
   loadSavedTags,
+  loadStayAlertConfig,
   loadTheme,
   resetLocalToMockPlaces,
   saveAndApplyFontScale,
@@ -22,6 +23,7 @@ import {
   saveLocalPlaces,
   saveReminders,
   saveSavedTags,
+  saveStayAlertConfig,
 } from './services/storage';
 import {
   deletePlaceCloud,
@@ -65,6 +67,11 @@ export default function App() {
   const [theme, setTheme] = useState(() => loadTheme());
   const [availableTags, setAvailableTags] = useState(() => loadSavedTags());
   const [reminders, setReminders] = useState(() => loadReminders());
+  const [stayAlert, setStayAlert] = useState(() => loadStayAlertConfig());
+
+  useEffect(() => {
+    saveStayAlertConfig(stayAlert);
+  }, [stayAlert]);
 
   useEffect(() => {
     saveAndApplyFontScale(fontScale);
@@ -159,6 +166,7 @@ export default function App() {
       }
       const today = todayISO();
       const todayPlaces = [];
+      const todayPlaceIds = [];
       let todayCount = 0;
       let totalCount = 0;
 
@@ -168,6 +176,12 @@ export default function App() {
         visits.forEach((v) => {
           if (v.date === today) {
             todayCount += 1;
+            if (p.id && !todayPlaceIds.includes(p.id)) {
+              todayPlaceIds.push(p.id);
+              if (p.id.startsWith('kakao_')) {
+                todayPlaceIds.push(p.id.slice(6));
+              }
+            }
             if (p.name && !todayPlaces.includes(p.name)) {
               todayPlaces.push(p.name);
             }
@@ -181,6 +195,7 @@ export default function App() {
             date: today,
             todayCount,
             todayPlaces: todayPlaces.slice(0, 5),
+            todayPlaceIds,
             totalCount,
           })
         );
@@ -197,7 +212,7 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [places]);
 
-  // Android Widget deep-link tab switcher
+  // Android Widget & Stay-Alert deep-link handlers
   useEffect(() => {
     window.__lifestampOpenTab = (tabId) => {
       if (['map', 'book', 'calendar', 'stats'].includes(tabId)) {
@@ -207,8 +222,26 @@ export default function App() {
         setDetailPlaceId(null);
       }
     };
+    window.__lifestampOpenStampPlace = (raw) => {
+      try {
+        const placeObj = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (!placeObj || !placeObj.place_name) return;
+        setActiveTab('map');
+        setSettingsMode(null);
+        setSearchOpen(false);
+        setDetailPlaceId(null);
+        setSheetState({
+          isOpen: true,
+          kakaoPlace: placeObj,
+          fixedDate: null,
+        });
+      } catch {
+        // ignore
+      }
+    };
     return () => {
       delete window.__lifestampOpenTab;
+      delete window.__lifestampOpenStampPlace;
     };
   }, []);
 
@@ -670,6 +703,8 @@ export default function App() {
         reminders={reminders}
         onAddReminder={handleAddReminder}
         onDeleteReminder={handleDeleteReminder}
+        stayAlert={stayAlert}
+        onChangeStayAlert={setStayAlert}
       />
 
       {/* Global Search Modal */}
