@@ -198,11 +198,11 @@ export default function PlaceDetailModal({
 
         <div className="p-5 space-y-5">
           {/* Stamp & Address Card */}
-          <div className="paper-card rounded-2xl p-4 flex items-center gap-4">
+          <div className="paper-card rounded-2xl p-4 flex items-center gap-3.5">
             <div className="shrink-0">
               <StampSvg
                 place={{ ...place, category, visits }}
-                size={112}
+                size={96}
               />
             </div>
             <div className="min-w-0 flex-1 space-y-2">
@@ -245,8 +245,11 @@ export default function PlaceDetailModal({
                 </form>
               ) : (
                 <div>
-                  <div className="flex items-start justify-between gap-1.5">
-                    <p className="text-lg font-extrabold text-[#2B2623] leading-tight">
+                  <div className="flex items-start justify-between gap-1.5 min-w-0">
+                    <p
+                      className="text-base font-extrabold text-[#2B2623] leading-snug min-w-0 flex-1 break-words"
+                      style={{ overflowWrap: 'anywhere' }}
+                    >
                       {place.name}
                     </p>
                     <button
@@ -259,9 +262,12 @@ export default function PlaceDetailModal({
                       <Pencil size={13} />
                     </button>
                   </div>
-                  <p className="mt-1 text-xs text-[#78716C] flex items-start gap-1">
+                  <p
+                    className="mt-1 text-xs text-[#78716C] flex items-start gap-1 min-w-0 break-words"
+                    style={{ overflowWrap: 'anywhere' }}
+                  >
                     <MapPin size={13} className="shrink-0 mt-0.5" />
-                    <span>{place.address || '주소 미입력'}</span>
+                    <span className="min-w-0 flex-1">{place.address || '주소 미입력'}</span>
                   </p>
                 </div>
               )}
@@ -274,7 +280,7 @@ export default function PlaceDetailModal({
                     href={place.placeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FEE500] text-[#191919] text-xs font-extrabold shadow-sm active:scale-95"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FEE500] text-[#191919] text-xs font-extrabold shadow-sm active:scale-95 whitespace-nowrap"
                   >
                     카카오맵에서 보기
                     <ExternalLink size={12} />
@@ -428,10 +434,10 @@ export default function PlaceDetailModal({
             {/* Quick Add Visit */}
             <form onSubmit={handleAddVisit} className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE2D6] space-y-2">
               <div className="flex gap-2">
-                <div className="relative flex-1">
+                <div className="relative flex-1 min-w-0">
                   <Calendar
                     size={14}
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#78716C]"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#78716C] pointer-events-none"
                   />
                   <input
                     type="date"
@@ -443,7 +449,7 @@ export default function PlaceDetailModal({
                 </div>
                 <button
                   type="submit"
-                  className="px-3 py-2 rounded-lg bg-[#2B2623] text-white text-xs font-bold flex items-center gap-1 shrink-0"
+                  className="px-3 py-2 rounded-lg bg-[#2B2623] text-white text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0"
                 >
                   <Plus size={14} /> 방문 추가
                 </button>
@@ -502,36 +508,18 @@ export default function PlaceDetailModal({
                         </button>
                       )}
                       {visits.length > 1 && (
-                        confirmDeleteVisitId === v.id ? (
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteVisitId(null)}
-                              className="px-2 py-1 rounded-lg bg-[#EFE9E0] text-[11px] font-bold text-[#57504B]"
-                            >
-                              취소
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                handleDeleteVisit(v.id);
-                                setConfirmDeleteVisitId(null);
-                              }}
-                              className="px-2 py-1 rounded-lg bg-[#A63A3A] text-white text-[11px] font-bold"
-                            >
-                              삭제
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteVisitId(v.id)}
-                            className="p-1.5 rounded-lg text-[#A63A3A] hover:bg-[#F8E8E8]"
-                            aria-label="방문 기록 삭제"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        )
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm(`${formatKoreanDate(v.date)} 방문 기록을 삭제하시겠습니까?`)) {
+                              handleDeleteVisit(v.id);
+                            }
+                          }}
+                          className="p-1.5 rounded-lg text-[#A63A3A] hover:bg-[#F8E8E8]"
+                          aria-label="방문 기록 삭제"
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       )}
                     </div>
                   </div>
@@ -563,32 +551,21 @@ export default function PlaceDetailModal({
 
           {/* Delete Place */}
           <div className="pt-2">
-            {!confirmDelete ? (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="w-full py-3 rounded-xl border border-[#E4BFBF] text-[#A63A3A] text-xs font-bold flex items-center justify-center gap-1.5"
-              >
-                <Trash2 size={14} />이 장소 스탬프 삭제하기
-              </button>
-            ) : (
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(false)}
-                  className="flex-1 py-3 rounded-xl bg-[#EFE9E0] text-xs font-bold text-[#57504B]"
-                >
-                  취소
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDeletePlace(place.id)}
-                  className="flex-1 py-3 rounded-xl bg-[#A63A3A] text-white text-xs font-bold"
-                >
-                  정말 삭제합니다
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    `"${place.name}" 장소 스탬프와 모든 방문 이력(${visits.length}회)을 삭제하시겠습니까?`
+                  )
+                ) {
+                  onDeletePlace(place.id);
+                }
+              }}
+              className="w-full py-3 rounded-xl border border-[#E4BFBF] text-[#A63A3A] text-xs font-bold flex items-center justify-center gap-1.5"
+            >
+              <Trash2 size={14} />이 장소 스탬프 삭제하기
+            </button>
           </div>
         </div>
       </div>

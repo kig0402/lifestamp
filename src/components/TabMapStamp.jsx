@@ -460,7 +460,7 @@ export default function TabMapStamp({
               <button
                 type="button"
                 onClick={locateMe}
-                className="absolute bottom-3 right-3 z-10 flex items-center gap-1 px-3 py-2 rounded-full bg-white/95 border border-[#E5DDD1] shadow-md text-xs font-bold text-[#2B2623] active:scale-95"
+                className="absolute bottom-3 right-3 z-10 flex items-center gap-1 px-3 py-2 rounded-full bg-white border border-[#E5DDD1] shadow-md text-xs font-bold text-[#2B2623] active:scale-95"
               >
                 <Navigation size={14} className="text-[#2B4C7E]" />
                 내 위치

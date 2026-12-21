@@ -49,6 +49,7 @@ export default function SettingsModal({
   fontScale,
   onChangeFontScale,
   theme = 'paper',
+  resolvedTheme,
   onChangeTheme,
   availableTags = [],
   onAddTag,
@@ -326,6 +327,30 @@ export default function SettingsModal({
             </button>
           )}
 
+          {mode === 'all' && (
+            <a
+              href="https://github.com/kig0402/lifestamp/releases/download/latest-apk/lifestamp.apk"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-3 px-4 rounded-2xl paper-card flex items-center justify-between active:scale-[0.99] transition-transform"
+            >
+              <div className="flex items-center gap-2.5 text-left">
+                <Download size={18} className="text-[#2B4C7E] shrink-0" />
+                <div>
+                  <p className="text-sm font-extrabold text-[#2B2623]">
+                    최신 APK 다운로드
+                  </p>
+                  <p className="text-[11px] text-[#78716C]">
+                    안드로이드 앱 최신 설치 파일을 내려받습니다
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-xl bg-[#F3EFE8] text-xs font-bold text-[#2B2623] whitespace-nowrap shrink-0">
+                다운로드
+              </span>
+            </a>
+          )}
+
           {/* Firebase Cloud Sync */}
           <section className="paper-card rounded-2xl p-4 space-y-3">
             <div className="flex items-center gap-2">
@@ -338,7 +363,7 @@ export default function SettingsModal({
             {user ? (
               <div
                 className={`p-3 rounded-xl border space-y-2.5 ${
-                  theme === 'dark'
+                  (resolvedTheme || theme) === 'dark'
                     ? 'bg-[#1C2B42] border-[#2E4568]'
                     : 'bg-[#E8EEF7] border-[#BCCBE2]'
                 }`}
@@ -347,14 +372,14 @@ export default function SettingsModal({
                   <div className="min-w-0">
                     <p
                       className={`text-xs font-extrabold truncate ${
-                        theme === 'dark' ? 'text-[#7BAEF0]' : 'text-[#2B4C7E]'
+                        (resolvedTheme || theme) === 'dark' ? 'text-[#7BAEF0]' : 'text-[#2B4C7E]'
                       }`}
                     >
                       {user.email}
                     </p>
                     <p
                       className={`text-[11px] ${
-                        theme === 'dark' ? 'text-[#B8CCE8]' : 'text-[#4A628A]'
+                        (resolvedTheme || theme) === 'dark' ? 'text-[#B8CCE8]' : 'text-[#4A628A]'
                       }`}
                     >
                       {syncStatus}
@@ -472,7 +497,7 @@ export default function SettingsModal({
             <p className="text-xs text-[#78716C]">
               선택한 테마에 맞춰 앱 배경과 스탬프 도장 디자인이 함께 바뀝니다.
             </p>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
               {THEMES.map((t) => {
                 const active = theme === t.id;
                 return (
@@ -554,7 +579,11 @@ export default function SettingsModal({
                     </div>
                     <button
                       type="button"
-                      onClick={() => onDeleteReminder(r.id)}
+                      onClick={() => {
+                        if (window.confirm(`${r.time} 스탬프 알림을 삭제하시겠습니까?`)) {
+                          onDeleteReminder(r.id);
+                        }
+                      }}
                       className="p-1.5 rounded-lg text-[#A63A3A] shrink-0"
                       aria-label="알림 삭제"
                     >
@@ -807,7 +836,11 @@ export default function SettingsModal({
               </div>
               <button
                 type="button"
-                onClick={onResetTags}
+                onClick={() => {
+                  if (window.confirm('태그 목록을 기본 태그로 복원하시겠습니까?')) {
+                    onResetTags();
+                  }
+                }}
                 className="text-[11px] font-bold text-[#78716C] underline"
               >
                 기본 태그 복원
@@ -821,7 +854,11 @@ export default function SettingsModal({
                 <button
                   key={tag}
                   type="button"
-                  onClick={() => onDeleteTag(tag)}
+                  onClick={() => {
+                    if (window.confirm(`"#${tag}" 태그를 삭제하시겠습니까?`)) {
+                      onDeleteTag(tag);
+                    }
+                  }}
                   className="px-3 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E5DDD1] text-xs font-semibold text-[#2B2623] active:scale-95 flex items-center gap-1"
                   title="누르면 태그 삭제"
                 >
@@ -877,18 +914,6 @@ export default function SettingsModal({
                 />
               </label>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                if (window.confirm('현재 데이터를 부산/울산/경주 샘플 데이터 6건으로 초기화할까요?')) {
-                  onResetMock();
-                  onClose();
-                }
-              }}
-              className="w-full py-2.5 rounded-xl bg-[#F8E8E8] border border-[#E4BFBF] text-xs font-bold text-[#A63A3A] flex items-center justify-center gap-1.5"
-            >
-              <RotateCcw size={14} /> 샘플 데이터로 초기화
-            </button>
           </section>
           </>
           )}

@@ -49,8 +49,12 @@ export default function TabCalendar({
   onSelectPlaceForDate,
 }) {
   const today = todayISO();
-  const [viewYear, setViewYear] = useState(() => Number(today.slice(0, 4)));
-  const [viewMonth, setViewMonth] = useState(() => Number(today.slice(5, 7))); // 1~12
+  const currentYear = Number(today.slice(0, 4));
+  const currentMonth = Number(today.slice(5, 7));
+  const [viewYear, setViewYear] = useState(currentYear);
+  const [viewMonth, setViewMonth] = useState(currentMonth); // 1~12
+  const isAtCurrentMonth =
+    viewYear > currentYear || (viewYear === currentYear && viewMonth >= currentMonth);
   const [viewMode, setViewMode] = useState('calendar'); // 'calendar' | 'list'
   const [selectedDate, setSelectedDate] = useState(today);
   const [listOrder, setListOrder] = useState('desc'); // 'desc' | 'asc'
@@ -89,12 +93,13 @@ export default function TabCalendar({
 
   const prevYM = useMemo(() => shiftYearMonth(viewYear, viewMonth, -1), [viewYear, viewMonth]);
   const nextYM = useMemo(() => shiftYearMonth(viewYear, viewMonth, 1), [viewYear, viewMonth]);
-  const panels = useMemo(() => [prevYM, { year: viewYear, month: viewMonth }, nextYM], [
-    prevYM,
-    viewYear,
-    viewMonth,
-    nextYM,
-  ]);
+  const panels = useMemo(
+    () =>
+      isAtCurrentMonth
+        ? [prevYM, { year: viewYear, month: viewMonth }]
+        : [prevYM, { year: viewYear, month: viewMonth }, nextYM],
+    [prevYM, viewYear, viewMonth, nextYM, isAtCurrentMonth]
+  );
 
   const jumpToToday = () => {
     const nowIso = todayISO();
@@ -134,6 +139,7 @@ export default function TabCalendar({
 
   const triggerSlide = (delta) => {
     if (animatingRef.current) return;
+    if (delta > 0 && isAtCurrentMonth) return;
     animatingRef.current = true;
     setAnimateTrack(true);
     setDragOffsetX(0);
@@ -178,7 +184,11 @@ export default function TabCalendar({
     }
 
     if (st.locked === 'h') {
-      setDragOffsetX(dx);
+      if (isAtCurrentMonth && dx < 0) {
+        setDragOffsetX(dx * 0.22);
+      } else {
+        setDragOffsetX(dx);
+      }
     }
   };
 
@@ -197,12 +207,19 @@ export default function TabCalendar({
     const velocity = Math.abs(dx) / dt;
 
     if (Math.abs(dx) > 52 || velocity > 0.35) {
+      if (dx < 0 && isAtCurrentMonth) {
+        setAnimateTrack(true);
+        setDragOffsetX(0);
+        setTrackPercent(0);
+        setTimeout(() => setAnimateTrack(false), 220);
+        return;
+      }
       triggerSlide(dx < 0 ? 1 : -1);
     } else {
       setAnimateTrack(true);
       setDragOffsetX(0);
       setTrackPercent(0);
-      setTimeout(() => setAnimateTrack(false), 200);
+      setTimeout(() => setAnimateTrack(false), 220);
     }
   };
 
@@ -283,8 +300,9 @@ export default function TabCalendar({
           </span>
           <button
             type="button"
+            disabled={isAtCurrentMonth}
             onClick={() => triggerSlide(1)}
-            className="p-1.5 rounded-xl bg-white border border-[#E5DDD1] text-[#2B2623] active:scale-95"
+            className="p-1.5 rounded-xl bg-white border border-[#E5DDD1] text-[#2B2623] active:scale-95 disabled:opacity-35"
             aria-label="다음 달"
           >
             <ChevronRight size={16} />
@@ -336,7 +354,7 @@ export default function TabCalendar({
           style={{
             transform: `translate3d(calc(${trackPercent}% + ${dragOffsetX}px), 0, 0)`,
             transition: animateTrack
-              ? 'transform 220ms cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+              ? 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)'
               : 'none',
           }}
         >
@@ -612,69 +630,6 @@ export default function TabCalendar({
               </div>
             )}
           </div>
-        </div>
-      )}
-
-      {/* Current Month Summary List (updates automatically on swipe!) */}
-      {viewMode === 'calendar' && (
-        <div className="paper-card rounded-3xl p-4 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h4 className="text-sm font-extrabold text-[#2B2623]">
-              {viewMonth}월 전체 다녀온 곳
-            </h4>
-            <span className="text-xs font-bold text-[#7C4A2D]">
-              총 {currentMonthVisits.length}건
-            </span>
-          </div>
-
-          {currentMonthVisits.length === 0 ? (
-            <p className="text-xs text-[#78716C] py-1">
-              {viewYear}년 {viewMonth}월에는 아직 다녀온 기록이 없어요.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {currentMonthVisits.map(({ place, visit, date }) => {
-                const meta =
-                  CATEGORY_META[place.category] || CATEGORY_META['기타'];
-                return (
-                  <button
-                    key={`month-sum-${visit.id}`}
-                    type="button"
-                    onClick={() => onOpenPlaceDetail(place)}
-                    className="w-full text-left p-3 rounded-2xl bg-[#FAF8F5] border border-[#EAE2D6] flex items-start gap-2.5 active:scale-[0.99]"
-                  >
-                    <div
-                      className="w-2 h-2 rounded-full mt-1.5 shrink-0"
-                      style={{ backgroundColor: meta.color }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span
-                            className="px-1.5 py-0.5 rounded text-[10px] font-extrabold whitespace-nowrap shrink-0"
-                            style={{ backgroundColor: meta.lightBg, color: meta.color }}
-                          >
-                            {place.category}
-                          </span>
-                          <span className="text-xs font-extrabold text-[#2B2623] truncate">
-                            {place.name}
-                          </span>
-                        </div>
-                        <span className="text-[11px] font-semibold text-[#78716C] shrink-0">
-                          {date.slice(5).replace('-', '.')}
-                        </span>
-                      </div>
-                      {visit.memo && (
-                        <p className="mt-1 text-[11px] text-[#57504B] line-clamp-1">
-                          {visit.memo}
-                        </p>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
       )}
     </div>

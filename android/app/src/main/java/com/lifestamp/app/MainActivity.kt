@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.location.Location
 import android.location.LocationManager
@@ -37,8 +38,12 @@ import androidx.core.view.WindowInsetsControllerCompat
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private lateinit var rootContainer: FrameLayout
     private val appUrl = "https://kig0402.github.io/lifestamp/"
-    private val paperBg = Color.parseColor("#FAF8F5")
+    private val paperBg = Color.parseColor("#EFE6D5")
+    private val whiteBg = Color.parseColor("#F4F6F9")
+    private val darkBg = Color.parseColor("#0F141A")
+    private var currentThemeId = "paper"
 
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private val filePickerLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -99,12 +104,13 @@ class MainActivity : AppCompatActivity() {
         insetsController.isAppearanceLightNavigationBars = true
 
         val root = FrameLayout(this).apply {
-            setBackgroundColor(paperBg)
+            setBackgroundColor(if (isSystemNightMode()) darkBg else paperBg)
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         }
+        rootContainer = root
 
         webView = WebView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
@@ -249,6 +255,52 @@ class MainActivity : AppCompatActivity() {
         }, 250)
     }
 
+    private fun isSystemNightMode(): Boolean {
+        val mask = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return mask == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    private fun applySystemBars(themeId: String) {
+        currentThemeId = themeId
+        val isDark = when (themeId) {
+            "dark" -> true
+            "auto" -> isSystemNightMode()
+            else -> false
+        }
+        val bgColor = when {
+            isDark -> darkBg
+            themeId == "white" -> whiteBg
+            else -> paperBg
+        }
+        @Suppress("DEPRECATION")
+        window.statusBarColor = bgColor
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = bgColor
+        val insetsController = WindowInsetsControllerCompat(window, window.decorView)
+        insetsController.isAppearanceLightStatusBars = !isDark
+        insetsController.isAppearanceLightNavigationBars = !isDark
+        if (::rootContainer.isInitialized) {
+            rootContainer.setBackgroundColor(bgColor)
+        }
+        if (::webView.isInitialized) {
+            webView.setBackgroundColor(bgColor)
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val nightNow = (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        if (currentThemeId == "auto") {
+            applySystemBars("auto")
+        }
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript(
+                "if (typeof window.__onNativeThemeChange === 'function') { window.__onNativeThemeChange($nightNow); }",
+                null
+            )
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -265,6 +317,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class DownloadBridge {
+        @JavascriptInterface
+        fun isSystemDark(): Boolean {
+            return isSystemNightMode()
+        }
+
+        @JavascriptInterface
+        fun setAppTheme(themeId: String) {
+            runOnUiThread {
+                applySystemBars(themeId)
+            }
+        }
+
         @JavascriptInterface
         fun syncWidgetSummary(jsonStr: String) {
             runOnUiThread {

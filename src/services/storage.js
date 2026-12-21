@@ -92,24 +92,54 @@ export function loadTheme() {
   }
 }
 
-export function saveAndApplyTheme(themeId) {
+export function isSystemDarkMode(nativeOverride) {
+  if (typeof nativeOverride === 'boolean') return nativeOverride;
+  if (typeof window !== 'undefined' && window.LifeStampAndroid?.isSystemDark) {
+    try {
+      return Boolean(window.LifeStampAndroid.isSystemDark());
+    } catch {
+      // ignore
+    }
+  }
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  return false;
+}
+
+export function resolveEffectiveTheme(themeId, nativeOverride) {
+  if (themeId === 'auto') {
+    return isSystemDarkMode(nativeOverride) ? 'dark' : 'white';
+  }
+  return themeId || 'paper';
+}
+
+export function saveAndApplyTheme(themeId, nativeOverride) {
   const clean = themeId || 'paper';
+  const effective = resolveEffectiveTheme(clean, nativeOverride);
   try {
     localStorage.setItem(LS_THEME_KEY, clean);
   } catch {
     // ignore
   }
   if (typeof document !== 'undefined') {
-    document.documentElement.setAttribute('data-theme', clean);
+    document.documentElement.setAttribute('data-theme', effective);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute(
         'content',
-        clean === 'dark' ? '#141312' : clean === 'white' ? '#FFFFFF' : '#FAF8F5'
+        effective === 'dark' ? '#0F141A' : effective === 'white' ? '#F4F6F9' : '#EFE6D5'
       );
     }
   }
-  return clean;
+  if (typeof window !== 'undefined' && window.LifeStampAndroid?.setAppTheme) {
+    try {
+      window.LifeStampAndroid.setAppTheme(clean);
+    } catch {
+      // ignore
+    }
+  }
+  return effective;
 }
 
 export function loadSavedTags() {

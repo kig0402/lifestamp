@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_title">#2B2623</color>
+    <color name="widget_subtitle">#57504B</color>
+    <color name="widget_badge_text">#7C4A2D</color>
+</resources>
