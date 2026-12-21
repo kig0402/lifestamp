@@ -342,7 +342,7 @@ export default function TabStats({ places, todaySignal = 0, onOpenPlaceDetail })
   };
 
   return (
-    <div className="px-4 pt-2 pb-8 space-y-4">
+    <div className="px-2.5 pt-2 pb-8 space-y-3.5">
       {/* Overall Cumulative Summary */}
       <div className="grid grid-cols-2 gap-2.5">
         <div className="paper-card rounded-2xl p-3.5 text-center">
@@ -416,7 +416,7 @@ export default function TabStats({ places, todaySignal = 0, onOpenPlaceDetail })
         </div>
 
         {/* Fixed Summary & Category Filter Card + Swipeable List Below */}
-        <div className="paper-card rounded-3xl p-4 space-y-3.5">
+        <div className="paper-card rounded-2xl px-2.5 py-3 space-y-3">
           {/* Period Summary Row (Fixed, only counts update) */}
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#F2ECE3]">
             <span className="text-xs font-extrabold text-[#78716C]">
@@ -516,9 +516,9 @@ export default function TabStats({ places, todaySignal = 0, onOpenPlaceDetail })
                           return (
                             <div
                               key={`period-cat-${cat}`}
-                              className="p-3 rounded-2xl bg-[#FAF8F5] border border-[#EAE2D6] space-y-2"
+                              className="px-2 py-2.5 rounded-2xl bg-[#FAF8F5] border border-[#EAE2D6] space-y-2"
                             >
-                              <div className="flex items-center justify-between">
+                              <div className="flex items-center justify-between px-0.5">
                                 <span
                                   className="px-2 py-0.5 rounded-md text-[11px] font-extrabold whitespace-nowrap"
                                   style={{
@@ -539,16 +539,16 @@ export default function TabStats({ places, todaySignal = 0, onOpenPlaceDetail })
                                     key={`pstat-${place.id}`}
                                     type="button"
                                     onClick={() => onOpenPlaceDetail(place)}
-                                    className="w-full text-left px-3 py-2 rounded-xl bg-white border border-[#EAE2D6] flex items-center justify-between gap-2 active:scale-[0.99]"
+                                    className="w-full text-left px-2 py-2 rounded-xl bg-white border border-[#EAE2D6] flex items-center justify-between gap-1.5 active:scale-[0.99]"
                                   >
-                                    <div className="min-w-0 flex-1 flex items-center gap-1.5">
+                                    <div className="min-w-0 flex-1 flex items-center gap-1">
                                       <span className="text-[11px] font-extrabold text-[#78716C] shrink-0">
                                         {idx + 1}.
                                       </span>
                                       <span className="text-xs font-extrabold text-[#2B2623] truncate">
                                         {place.name}
                                       </span>
-                                      <span className="text-[11px] text-[#78716C] whitespace-nowrap shrink-0">
+                                      <span className="text-[10.5px] text-[#78716C] whitespace-nowrap shrink-0">
                                         {place.region1} {place.region2}
                                       </span>
                                     </div>
