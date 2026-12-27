@@ -548,12 +548,9 @@ export default function App() {
             alt="라이프 스탬프"
             className="w-9 h-9 rounded-xl shadow-sm border border-[#E5DDD1]"
           />
-          <div>
-            <h1 className="text-base font-extrabold text-[#2B2623] leading-tight tracking-tight">
-              라이프 스탬프
-            </h1>
-            <p className="text-[11px] font-medium text-[#78716C]">{syncStatus}</p>
-          </div>
+          <h1 className="text-base font-extrabold text-[#2B2623] leading-tight tracking-tight">
+            라이프 스탬프
+          </h1>
         </div>
 
         <div className="flex items-center gap-1.5">
