@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import StampSvg from './StampSvg';
 import StarRating from './StarRating';
+import RouteLinks, { isValidRouteDate } from './RouteLinks';
 import {
   CATEGORIES,
   CATEGORY_META,
@@ -44,15 +45,18 @@ export default function PlaceDetailModal({
   const [editingPlaceInfo, setEditingPlaceInfo] = useState(false);
   const [editName, setEditName] = useState('');
   const [editAddress, setEditAddress] = useState('');
+  const [routeLinkDate, setRouteLinkDate] = useState('');
 
   useEffect(() => {
     if (!place) return;
     setCategory(place.category || '기타');
     setRating(place.rating || 0);
     setTags(Array.isArray(place.tags) ? place.tags : []);
-    setVisits(
-      [...(place.visits || [])].sort((a, b) => b.date.localeCompare(a.date))
+    const sortedVisits = [...(place.visits || [])].sort((a, b) =>
+      b.date.localeCompare(a.date)
     );
+    setVisits(sortedVisits);
+    setRouteLinkDate(sortedVisits[0]?.date || '');
     setNewVisitDate(todayISO());
     setNewVisitMemo('');
     setEditingVisitId(null);
@@ -66,6 +70,14 @@ export default function PlaceDetailModal({
   if (!place) return null;
 
   const meta = CATEGORY_META[category] || CATEGORY_META['기타'];
+
+  // 방문 날짜(YYYY-MM-DD) 기준 딥링크: 기본은 최근 방문일, 다른 방문 날짜도 고를 수 있다
+  const visitDateOptions = Array.from(
+    new Set(visits.map((v) => v.date).filter((d) => isValidRouteDate(d)))
+  ).sort((a, b) => b.localeCompare(a));
+  const activeRouteDate = visitDateOptions.includes(routeLinkDate)
+    ? routeLinkDate
+    : visitDateOptions[0] || '';
 
   const persistUpdate = (patch) => {
     onUpdatePlace({
@@ -289,6 +301,51 @@ export default function PlaceDetailModal({
               </div>
             </div>
           </div>
+
+          {/* 그날의 산책 · 주행 기록 (방문 날짜 기준 딥링크) */}
+          {activeRouteDate && (
+            <div className="paper-card rounded-2xl p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-sm font-extrabold text-[#2B2623] flex items-center gap-1.5 min-w-0">
+                  <span aria-hidden="true">🗓️</span>
+                  <span className="truncate">그날의 산책 · 주행</span>
+                </h4>
+                <span className="text-[11px] font-bold text-[#78716C] tabular-nums px-2 py-1 rounded-lg bg-[#F3EFE8] shrink-0">
+                  {activeRouteDate}
+                </span>
+              </div>
+              {visitDateOptions.length > 1 && (
+                <div
+                  className="flex flex-wrap gap-1.5"
+                  role="group"
+                  aria-label="방문 날짜 선택"
+                >
+                  {visitDateOptions.map((dateOpt) => {
+                    const active = dateOpt === activeRouteDate;
+                    return (
+                      <button
+                        key={dateOpt}
+                        type="button"
+                        onClick={() => setRouteLinkDate(dateOpt)}
+                        aria-pressed={active}
+                        className={`min-h-[36px] px-2.5 rounded-xl text-[11px] font-extrabold tabular-nums border ${
+                          active
+                            ? 'bg-[#7C4A2D] text-white border-[#7C4A2D]'
+                            : 'bg-[#FAF8F5] text-[#57504B] border-[#E5DDD1]'
+                        }`}
+                      >
+                        {dateOpt}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <RouteLinks dateStr={activeRouteDate} />
+              <p className="text-[11px] text-[#78716C] leading-relaxed">
+                방문한 날의 산책로그와 드라이브로그 기록을 새 창에서 엽니다.
+              </p>
+            </div>
+          )}
 
           {/* Category Edit */}
           <div>

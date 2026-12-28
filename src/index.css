@@ -212,6 +212,80 @@ body,
   color: #F3EFE8;
 }
 
+/* Date route links (산책로그 / 드라이브로그 날짜 딥링크) */
+.route-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.2px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.route-link-btn:active {
+  transform: scale(0.97);
+}
+
+.route-link-emoji {
+  flex-shrink: 0;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.route-link-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.route-link-btn--walk {
+  background-color: #E7EFEA;
+  border-color: #C9DDD2;
+  color: #2F5A45;
+}
+
+.route-link-btn--drive {
+  background-color: #E9EEF7;
+  border-color: #CDDAEE;
+  color: #2B4C7E;
+}
+
+[data-theme="white"] .route-link-btn--walk {
+  background-color: #E4F0EA;
+  border-color: #C4DBCF;
+  color: #2B5A43;
+}
+
+[data-theme="white"] .route-link-btn--drive {
+  background-color: #E6EEFA;
+  border-color: #C7D7EF;
+  color: #274A7C;
+}
+
+[data-theme="dark"] .route-link-btn--walk {
+  background-color: #1D3228;
+  border-color: #2E4A3A;
+  color: #7CC49E;
+}
+
+[data-theme="dark"] .route-link-btn--drive {
+  background-color: #1E2A3A;
+  border-color: #30425C;
+  color: #8FB4E6;
+}
+
 /* Safe area helpers for Galaxy S25 */
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));

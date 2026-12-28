@@ -15,6 +15,7 @@ import {
   todayISO,
 } from '../utils/placeUtils';
 import { loadKakaoSdk, searchKakaoKeyword } from '../services/kakaoMap';
+import RouteLinks from './RouteLinks';
 
 function shiftYearMonth(year, month, delta) {
   let m = month + delta;
@@ -525,6 +526,13 @@ export default function TabCalendar({
             <span className="text-xs font-bold text-[#7C4A2D]">
               {selectedDayVisits.length}건의 기록
             </span>
+          </div>
+
+          <div className="space-y-1.5">
+            <RouteLinks dateStr={selectedDate} />
+            <p className="text-[11px] text-[#78716C] leading-relaxed">
+              선택한 날짜의 산책로그와 드라이브로그 기록을 새 창에서 엽니다.
+            </p>
           </div>
 
           {selectedDayVisits.length > 0 ? (
