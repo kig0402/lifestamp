@@ -408,6 +408,72 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        /**
+         * 매월 1일 자동백업(JSON) 덮어쓰기 저장: Download/<folder>/<fileName>
+         * - Android 10+ (API 29+): MediaStore.Downloads 에서 같은 RELATIVE_PATH·DISPLAY_NAME 항목을 먼저 삭제한 뒤
+         *   IS_PENDING 으로 새로 만들어 쓴다 → OS 가 "(1)" 사본을 만들지 않고 항상 최신 1벌만 남는다.
+         * - Android 9 이하: 공용 Downloads/<folder> 직접 덮어쓰기(권한 없으면 앱 전용 폴더로 폴백).
+         * 반환값: "ok" 또는 실패 사유 문자열
+         */
+        @JavascriptInterface
+        fun saveBackupJSON(folder: String, fileName: String, content: String): String {
+            return try {
+                val cleanFolder = folder.trim().replace(Regex("[^A-Za-z0-9_-]"), "").ifBlank { "LifeStamp" }
+                val safeName = fileName.trim().replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "lifestamp-latest-backup.json" }
+                val bytes = content.toByteArray(Charsets.UTF_8)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val relPath = Environment.DIRECTORY_DOWNLOADS + "/" + cleanFolder + "/"
+                    // 1) 같은 이름의 기존 항목(이 앱이 만든 것) 제거 → 덮어쓰기
+                    try {
+                        val sel = MediaStore.Downloads.RELATIVE_PATH + " = ? AND " + MediaStore.Downloads.DISPLAY_NAME + " = ?"
+                        contentResolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI, sel, arrayOf(relPath, safeName))
+                    } catch (_: Exception) {
+                    }
+                    val values = ContentValues().apply {
+                        put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+                        put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                        put(MediaStore.Downloads.RELATIVE_PATH, relPath)
+                        put(MediaStore.Downloads.IS_PENDING, 1)
+                    }
+                    val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                        ?: return "파일을 만들 수 없어요"
+                    val ok = try {
+                        contentResolver.openOutputStream(uri)?.use { out ->
+                            out.write(bytes)
+                            true
+                        } ?: false
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (ok) {
+                        val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+                        contentResolver.update(uri, done, null, null)
+                        "ok"
+                    } else {
+                        try { contentResolver.delete(uri, null, null) } catch (_: Exception) {}
+                        "파일에 쓸 수 없어요"
+                    }
+                } else {
+                    val granted = ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE
+                    ) == PackageManager.PERMISSION_GRANTED
+                    @Suppress("DEPRECATION")
+                    val baseDir = if (granted) {
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                    } else {
+                        getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+                    }
+                    val dir = java.io.File(baseDir, cleanFolder)
+                    if (!dir.exists()) dir.mkdirs()
+                    java.io.File(dir, safeName).writeBytes(bytes)
+                    "ok"
+                }
+            } catch (e: Exception) {
+                e.message ?: "알 수 없는 오류"
+            }
+        }
+
         @JavascriptInterface
         fun saveToDownloads(fileName: String, content: String): String {
             return try {

@@ -43,6 +43,19 @@ import {
   randomStampRotation,
   todayISO,
 } from './utils/placeUtils';
+import {
+  AUTO_BACKUP_FILE,
+  AUTO_BACKUP_PATH,
+  buildLifeStampBackupJson,
+  currentSeoulMonth,
+  downloadAutoBackupInBrowser,
+  hasBackupRecords,
+  loadAutoBackupSettings,
+  markAutoBackupDone,
+  nativeAutoBackupBridge,
+  saveAutoBackupEnabled,
+  writeAutoBackupNative,
+} from './services/autoBackup';
 
 const TABS = [
   { id: 'map', label: '스탬프 찍기', Icon: MapIcon },
@@ -123,6 +136,114 @@ export default function App() {
   const [fbUser, setFbUser] = useState(null);
   const [syncStatus, setSyncStatus] = useState('로컬 저장소 사용 중');
   const initialCloudMergeDone = useRef(false);
+
+  // 매월 1일 자동 JSON 덮어쓰기 백업 상태
+  const [autoBackup, setAutoBackup] = useState(() => loadAutoBackupSettings());
+  const [toast, setToast] = useState(null);
+  const toastSeqRef = useRef(0);
+  const autoBackupTryRef = useRef('');
+  const [authResolved, setAuthResolved] = useState(false);
+  const [cloudInitialLoaded, setCloudInitialLoaded] = useState(false);
+  const [foregroundTick, setForegroundTick] = useState(0);
+
+  const showToast = useCallback((msg, duration = 2800) => {
+    toastSeqRef.current += 1;
+    setToast({ id: toastSeqRef.current, msg, duration });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const t = window.setTimeout(() => setToast(null), toast.duration || 2800);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  // 로그인 상태 확인이 네트워크 지연으로 끝나지 않아도 자동 백업이 멈추지 않게 하는 안전장치
+  useEffect(() => {
+    const t = window.setTimeout(() => setAuthResolved(true), 4000);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  // 앱이 다시 포그라운드로 돌아올 때마다 자동 백업 조건을 다시 확인
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') setForegroundTick((n) => n + 1);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
+
+  const backupDataReady = authResolved && (!fbUser || cloudInitialLoaded);
+
+  // 매월 1일(또는 이번 달 첫 실행) 자동 덮어쓰기 백업. 성공 시에만 lastAutoBackupMonth 저장 + 토스트.
+  const tryAutoBackup = useCallback(
+    ({ resetAttempt = false } = {}) => {
+      if (!backupDataReady) return false;
+      const ym = currentSeoulMonth();
+      const st = loadAutoBackupSettings();
+      if (!st.enabled) return false;
+      if (st.lastMonth === ym) return false;
+      if (!nativeAutoBackupBridge()) return false;
+      if (!hasBackupRecords(places)) return false;
+      if (!resetAttempt && autoBackupTryRef.current === ym) return false;
+      autoBackupTryRef.current = ym;
+      const json = buildLifeStampBackupJson(places);
+      if (!writeAutoBackupNative(json)) return false;
+      setAutoBackup(markAutoBackupDone(ym, new Date().toISOString()));
+      showToast(`매월 1일 자동 백업 완료 · ${AUTO_BACKUP_PATH}`, 3600);
+      return true;
+    },
+    [backupDataReady, places, showToast]
+  );
+
+  useEffect(() => {
+    tryAutoBackup();
+  }, [tryAutoBackup, autoBackup.enabled, foregroundTick]);
+
+  const handleToggleAutoBackup = useCallback(
+    (enabled) => {
+      const nextEnabled = Boolean(enabled);
+      saveAutoBackupEnabled(nextEnabled);
+      setAutoBackup((prev) => ({ ...prev, enabled: nextEnabled }));
+      if (!nextEnabled) {
+        showToast('매월 1일 자동 백업을 껐어요');
+        return;
+      }
+      autoBackupTryRef.current = '';
+      if (tryAutoBackup({ resetAttempt: true })) return;
+      const st = loadAutoBackupSettings();
+      if (st.lastMonth === currentSeoulMonth()) {
+        showToast('매월 1일 자동 백업을 켰어요 · 이번 달 자동 백업은 이미 끝났어요');
+      } else if (!nativeAutoBackupBridge()) {
+        showToast('매월 1일 자동 백업을 켰어요 · Android 앱에서 자동 저장돼요');
+      } else if (!hasBackupRecords(places)) {
+        showToast('매월 1일 자동 백업을 켰어요 · 스탬프 기록이 생기면 이번 달 첫 실행 때 백업해요');
+      } else if (!backupDataReady) {
+        showToast('매월 1일 자동 백업을 켰어요 · 데이터를 불러오면 자동으로 백업해요');
+      } else {
+        showToast('자동 백업을 저장하지 못했어요 · 저장 공간을 확인해 주세요');
+      }
+    },
+    [tryAutoBackup, places, backupDataReady, showToast]
+  );
+
+  // 수동 1탭: 지금 바로 JSON 덮어쓰기 백업 (브라우저/구 APK는 일반 다운로드 폴백)
+  const handleManualOverwriteBackup = useCallback(() => {
+    if (!hasBackupRecords(places)) {
+      showToast('백업할 스탬프 기록이 없어요');
+      return;
+    }
+    const json = buildLifeStampBackupJson(places);
+    if (nativeAutoBackupBridge()) {
+      if (writeAutoBackupNative(json)) {
+        showToast(`JSON 덮어쓰기 백업 완료 · ${AUTO_BACKUP_PATH}`, 3400);
+      } else {
+        showToast('백업 파일을 저장하지 못했어요 · 저장 공간을 확인해 주세요');
+      }
+      return;
+    }
+    downloadAutoBackupInBrowser(AUTO_BACKUP_FILE, json);
+    showToast(`백업 파일 다운로드됨: ${AUTO_BACKUP_FILE}`);
+  }, [places, showToast]);
 
   // Modals & Sheets
   const [sheetState, setSheetState] = useState({
@@ -310,10 +431,13 @@ export default function App() {
   useEffect(() => {
     const unsubAuth = subscribeAuth((user) => {
       setFbUser(user);
+      setAuthResolved(true);
       initialCloudMergeDone.current = false;
       if (!user) {
+        setCloudInitialLoaded(true);
         setSyncStatus('로컬 저장소 사용 중');
       } else {
+        setCloudInitialLoaded(false);
         setSyncStatus('클라우드 연결 중...');
       }
     });
@@ -321,7 +445,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!fbUser) return;
+    if (!fbUser) return undefined;
+    let alive = true;
+    // 클라우드 첫 스냅샷이 늦거나 실패해도 로컬 데이터로 자동 백업을 진행할 수 있게 하는 안전장치
+    const cloudFallback = window.setTimeout(() => {
+      if (alive) setCloudInitialLoaded(true);
+    }, 6000);
     const unsubSnap = subscribeUserPlaces(
       fbUser.uid,
       (cloudPlaces) => {
@@ -335,6 +464,7 @@ export default function App() {
               }
               return localNow;
             });
+            setCloudInitialLoaded(true);
             setSyncStatus('실시간 동기화 활성');
             return;
           }
@@ -342,9 +472,11 @@ export default function App() {
         if (cloudPlaces.length > 0) {
           setPlaces(cloudPlaces);
         }
+        setCloudInitialLoaded(true);
         setSyncStatus('실시간 동기화 활성');
       },
       () => {
+        setCloudInitialLoaded(true);
         setSyncStatus('동기화 일시 오류 (로컬 저장됨)');
       }
     );
@@ -360,6 +492,8 @@ export default function App() {
       }
     });
     return () => {
+      alive = false;
+      window.clearTimeout(cloudFallback);
       unsubSnap();
       unsubMeta();
     };
@@ -737,6 +871,9 @@ export default function App() {
         onDeleteReminder={handleDeleteReminder}
         stayAlert={stayAlert}
         onChangeStayAlert={setStayAlert}
+        autoBackup={autoBackup}
+        onToggleAutoBackup={handleToggleAutoBackup}
+        onManualOverwriteBackup={handleManualOverwriteBackup}
       />
 
       {/* Global Search Modal */}
@@ -755,6 +892,20 @@ export default function App() {
         stampEvent={stampThumpEvent}
         onDone={() => setStampThumpEvent(null)}
       />
+
+      {/* 은은한 토스트 (자동/수동 백업 결과 안내) */}
+      {toast && (
+        <div
+          className="fixed left-1/2 -translate-x-1/2 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] z-[70] w-[calc(100%-2rem)] max-w-sm pointer-events-none"
+          data-testid="app-toast"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="px-4 py-2.5 rounded-2xl bg-[#2B2623]/90 text-[#FAF8F5] text-[11px] font-semibold text-center shadow-lg leading-relaxed break-words">
+            {toast.msg}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
