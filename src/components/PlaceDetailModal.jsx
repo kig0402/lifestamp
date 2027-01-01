@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
   ExternalLink,
@@ -66,6 +66,208 @@ export default function PlaceDetailModal({
     setEditName(place.name || '');
     setEditAddress(place.address || '');
   }, [place]);
+
+  const sheetRef = useRef(null);
+  const bodyRef = useRef(null);
+  const backdropRef = useRef(null);
+  const dragRef = useRef(null);
+  const dismissingRef = useRef(false);
+  const closeTimerRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  // 아래로 쓸어내려 닫기 (pull-to-dismiss)
+  // Android WebView는 pointer 이벤트만으로는 스크롤에 가로채이므로
+  // touchstart / touchmove({ passive: false }) / touchend / touchcancel 기반으로 처리한다.
+  useEffect(() => {
+    const sheet = sheetRef.current;
+    const body = bodyRef.current;
+    const backdrop = backdropRef.current;
+    if (!place || !sheet || !body) return undefined;
+
+    dismissingRef.current = false;
+    dragRef.current = null;
+
+    const applyDrag = (dy, sheetH) => {
+      sheet.style.transform = `translate3d(0, ${dy}px, 0)`;
+      if (backdrop) {
+        const h = sheetH || sheet.offsetHeight || 1;
+        const ratio = Math.min(1, dy / (h * 0.55));
+        backdrop.style.opacity = String(Math.max(0, 1 - ratio * 0.9));
+      }
+    };
+
+    const onTouchStart = (e) => {
+      if (dismissingRef.current || e.touches.length !== 1) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target || !sheet.contains(target)) return;
+      const inHeader = Boolean(target.closest('[data-sheet-drag="always"]'));
+      let mode = null;
+      if (inHeader) mode = 'header';
+      else if (body.contains(target)) mode = 'body';
+      if (!mode) return;
+      const t = e.touches[0];
+      const now = performance.now();
+      dragRef.current = {
+        id: t.identifier,
+        startX: t.clientX,
+        startY: t.clientY,
+        mode,
+        active: false,
+        aborted: false,
+        dy: 0,
+        sheetH: 0,
+        lastY: t.clientY,
+        lastT: now,
+        samples: [{ y: t.clientY, t: now }],
+      };
+    };
+
+    const onTouchMove = (e) => {
+      const d = dragRef.current;
+      if (!d || d.aborted) return;
+      if (e.touches.length > 1) {
+        d.aborted = true;
+        return;
+      }
+      let touch = null;
+      for (let i = 0; i < e.touches.length; i += 1) {
+        if (e.touches[i].identifier === d.id) {
+          touch = e.touches[i];
+          break;
+        }
+      }
+      if (!touch) touch = e.touches[0];
+      if (!touch) return;
+
+      const dyRaw = touch.clientY - d.startY;
+      const dxRaw = touch.clientX - d.startX;
+
+      if (!d.active) {
+        // 손가락 미세 떨림은 터치 클릭으로 통과시킨다
+        if (Math.abs(dyRaw) < 5 && Math.abs(dxRaw) < 5) return;
+        // 아래 방향이면서 세로 우세(|dy| > |dx| * 1.15)일 때만 시트를 끈다
+        if (dyRaw <= 0 || Math.abs(dyRaw) <= Math.abs(dxRaw) * 1.15) {
+          d.aborted = true;
+          return;
+        }
+        // 본문은 최상단(scrollTop <= 0)일 때만 끌어내린다. 스크롤 중이면 내부 스크롤에 맡긴다
+        if (d.mode === 'body' && body.scrollTop > 0) {
+          d.aborted = true;
+          return;
+        }
+        d.active = true;
+        d.sheetH = sheet.offsetHeight || window.innerHeight || 600;
+        sheet.style.transition = 'none';
+        if (backdrop) backdrop.style.transition = 'none';
+      }
+
+      if (e.cancelable) e.preventDefault();
+
+      const now = performance.now();
+      d.lastY = touch.clientY;
+      d.lastT = now;
+      d.dy = Math.max(0, dyRaw);
+      d.samples.push({ y: touch.clientY, t: now });
+      while (d.samples.length > 1 && now - d.samples[0].t > 120) {
+        d.samples.shift();
+      }
+      applyDrag(d.dy, d.sheetH);
+    };
+
+    const releaseVelocity = (d, now) => {
+      if (now - d.lastT > 100) return 0;
+      const first = d.samples[0];
+      const dt = d.lastT - first.t;
+      if (dt <= 0) return 0;
+      return (d.lastY - first.y) / dt;
+    };
+
+    const finishDrag = (e, cancelled) => {
+      const d = dragRef.current;
+      if (!d) return;
+      if (e && e.changedTouches && e.changedTouches.length) {
+        let ours = false;
+        for (let i = 0; i < e.changedTouches.length; i += 1) {
+          if (e.changedTouches[i].identifier === d.id) {
+            ours = true;
+            break;
+          }
+        }
+        if (!ours) return;
+      }
+      dragRef.current = null;
+      if (!d.active) return;
+
+      const now = performance.now();
+      const vy = cancelled ? 0 : releaseVelocity(d, now);
+      const h = d.sheetH || sheet.offsetHeight || window.innerHeight || 600;
+      const threshold = Math.min(90, h * 0.2);
+      const shouldDismiss = !cancelled && (d.dy >= threshold || vy >= 0.45);
+
+      if (shouldDismiss) {
+        dismissingRef.current = true;
+        const outY = Math.max(h + 32, d.dy + 80);
+        let closed = false;
+        let onEnd = null;
+        const closeNow = () => {
+          if (closed) return;
+          closed = true;
+          if (onEnd) sheet.removeEventListener('transitionend', onEnd);
+          if (closeTimerRef.current) {
+            clearTimeout(closeTimerRef.current);
+            closeTimerRef.current = null;
+          }
+          const cb = onCloseRef.current;
+          if (cb) cb();
+        };
+        onEnd = (ev) => {
+          if (ev.target !== sheet || ev.propertyName !== 'transform') return;
+          closeNow();
+        };
+        sheet.style.transition = 'transform 240ms cubic-bezier(0.32, 0, 0.67, 0)';
+        sheet.style.transform = `translate3d(0, ${outY}px, 0)`;
+        if (backdrop) {
+          backdrop.style.transition = 'opacity 220ms ease-out';
+          backdrop.style.opacity = '0';
+        }
+        sheet.addEventListener('transitionend', onEnd);
+        closeTimerRef.current = setTimeout(closeNow, 300);
+      } else {
+        // 임계 미만이면 스프링처럼 제자리로 복귀
+        sheet.style.transition = 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)';
+        sheet.style.transform = 'translate3d(0, 0, 0)';
+        if (backdrop) {
+          backdrop.style.transition = 'opacity 320ms cubic-bezier(0.22, 1, 0.36, 1)';
+          backdrop.style.opacity = '1';
+        }
+      }
+    };
+
+    const onTouchEnd = (e) => finishDrag(e, false);
+    const onTouchCancel = (e) => finishDrag(e, true);
+
+    sheet.addEventListener('touchstart', onTouchStart, { passive: true });
+    sheet.addEventListener('touchmove', onTouchMove, { passive: false });
+    sheet.addEventListener('touchend', onTouchEnd, { passive: true });
+    sheet.addEventListener('touchcancel', onTouchCancel, { passive: true });
+
+    return () => {
+      sheet.removeEventListener('touchstart', onTouchStart);
+      sheet.removeEventListener('touchmove', onTouchMove);
+      sheet.removeEventListener('touchend', onTouchEnd);
+      sheet.removeEventListener('touchcancel', onTouchCancel);
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      dragRef.current = null;
+      dismissingRef.current = false;
+    };
+  }, [place?.id]);
 
   if (!place) return null;
 
@@ -178,15 +380,39 @@ export default function PlaceDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[1px]"
+      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-[#FAF8F5] border border-[#E5DDD1] shadow-2xl max-h-[92vh] overflow-y-auto pb-safe"
+        ref={backdropRef}
+        data-testid="place-detail-backdrop"
+        aria-hidden="true"
+        className="absolute inset-0 bg-black/45 backdrop-blur-[1px]"
+      />
+      <div
+        ref={sheetRef}
+        data-testid="place-detail-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${place.name} 스탬프 상세`}
+        className="relative w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-[#FAF8F5] border border-[#E5DDD1] shadow-2xl max-h-[92vh] flex flex-col overflow-hidden pb-safe"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top bar */}
-        <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-3.5 bg-[#FAF8F5]/95 backdrop-blur border-b border-[#EAE2D6]">
+        {/* Bottom-sheet drag handle (항상 아래로 끌어 닫기 가능) */}
+        <div
+          data-sheet-drag="always"
+          data-testid="place-detail-handle"
+          className="touch-none shrink-0 flex justify-center pt-2.5 pb-1.5"
+        >
+          <div className="w-10 h-1.5 rounded-full bg-[#D6CEC2]" />
+        </div>
+
+        {/* Top bar (항상 아래로 끌어 닫기 가능, 내부 버튼 터치는 그대로 통과) */}
+        <div
+          data-sheet-drag="always"
+          data-testid="place-detail-header"
+          className="touch-none shrink-0 flex items-center justify-between px-5 py-3 bg-[#FAF8F5]/95 backdrop-blur border-b border-[#EAE2D6]"
+        >
           <div className="flex items-center gap-2 min-w-0">
             <span
               className="px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0"
@@ -208,7 +434,13 @@ export default function PlaceDetailModal({
           </button>
         </div>
 
-        <div className="p-5 space-y-5">
+        {/* Scrollable body: scrollTop <= 0일 때만 아래로 끌어 닫기 */}
+        <div
+          ref={bodyRef}
+          data-testid="place-detail-body"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
+        >
+          <div className="p-5 space-y-5">
           {/* Stamp & Address Card */}
           <div className="paper-card rounded-2xl p-4 flex items-center gap-3.5">
             <div className="shrink-0">
@@ -623,6 +855,7 @@ export default function PlaceDetailModal({
             >
               <Trash2 size={14} />이 장소 스탬프 삭제하기
             </button>
+          </div>
           </div>
         </div>
       </div>
