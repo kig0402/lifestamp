@@ -34,6 +34,12 @@ import {
   logoutFirebase,
   friendlyFirebaseError,
 } from '../services/firebase';
+import {
+  AUTO_BACKUP_FILE,
+  AUTO_BACKUP_FOLDER,
+  AUTO_BACKUP_PATH,
+  formatAutoBackupTime,
+} from '../services/autoBackup';
 
 export default function SettingsModal({
   isOpen,
@@ -60,6 +66,9 @@ export default function SettingsModal({
   onDeleteReminder,
   stayAlert = DEFAULT_STAY_ALERT,
   onChangeStayAlert,
+  autoBackup = { enabled: true, lastMonth: '', lastAt: '' },
+  onToggleAutoBackup,
+  onManualOverwriteBackup,
 }) {
   const [newTagInput, setNewTagInput] = useState('');
   const [remTime, setRemTime] = useState('21:00');
@@ -913,6 +922,61 @@ export default function SettingsModal({
                   className="hidden"
                 />
               </label>
+            </div>
+
+            {/* 매월 1일 자동 JSON 덮어쓰기 백업 */}
+            <div
+              className="rounded-2xl bg-[#FAF8F5] border border-[#E5DDD1] p-3 space-y-2.5"
+              data-testid="auto-backup-panel"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold text-[#2B2623]">
+                    매월 1일 자동 백업
+                  </p>
+                  <p className="text-[11px] text-[#78716C] leading-relaxed break-words">
+                    매달 처음 앱을 열 때 스탬프 기록 전체를{' '}
+                    <span className="font-bold">Download/{AUTO_BACKUP_FOLDER}/</span>에{' '}
+                    <span className="font-bold">{AUTO_BACKUP_FILE}</span>로 항상 최신 1벌
+                    덮어쓰기 저장합니다. 같은 달에는 한 번만 실행되고, 기록이 없으면
+                    건너뜁니다.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(autoBackup?.enabled)}
+                  aria-label="매월 1일 자동 백업"
+                  data-testid="auto-backup-toggle"
+                  onClick={() => onToggleAutoBackup?.(!autoBackup?.enabled)}
+                  className={`relative shrink-0 mt-0.5 w-11 h-6 rounded-full transition-colors ${
+                    autoBackup?.enabled ? 'bg-[#3B5249]' : 'bg-[#D6CEC2]'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                      autoBackup?.enabled ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+              <button
+                type="button"
+                data-testid="manual-overwrite-backup"
+                onClick={() => onManualOverwriteBackup?.()}
+                className="w-full py-2.5 px-3 rounded-xl bg-[#7C4A2D] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.99]"
+              >
+                <Download size={14} /> 지금 JSON 덮어쓰기 백업
+              </button>
+              <p
+                className="text-[11px] text-[#78716C] break-all leading-relaxed"
+                data-testid="auto-backup-info"
+              >
+                최근 자동 백업:{' '}
+                {autoBackup?.lastAt
+                  ? `${formatAutoBackupTime(autoBackup.lastAt)} · ${AUTO_BACKUP_PATH}`
+                  : `아직 없음 · ${AUTO_BACKUP_PATH}`}
+              </p>
             </div>
           </section>
           </>
